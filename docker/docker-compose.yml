@@ -1,0 +1,39 @@
+# Müşteri sunucusunda kurulum:
+#   1) keys/lisans_public.pem dosyasını yerleştirin (lisans dosyası arayüzden yüklenir)
+#   2) docker compose -f docker/docker-compose.yml up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: ${DB_SIFRE:-erp_degistirin}
+      POSTGRES_DB: insaat_erp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp -d insaat_erp"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://erp:${DB_SIFRE:-erp_degistirin}@db:5432/insaat_erp
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ADMIN_EPOSTA: ${ADMIN_EPOSTA:-admin@firma.local}
+      ADMIN_SIFRE: ${ADMIN_SIFRE:-Admin12345}
+      SIRKET_UNVANI: ${SIRKET_UNVANI:-Firma Adı İnşaat A.Ş.}
+    volumes:
+      - ../keys/lisans_public.pem:/app/keys/lisans_public.pem:ro
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

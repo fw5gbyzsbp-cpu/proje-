@@ -1,4 +1,9 @@
 node_modules/
 .env
 .env.*
+!.env.example
 .next/
+# Lisans ÖZEL anahtarı asla repoya girmez
+keys/lisans_private.pem
+lisanslar/
+*.tsbuildinfo

@@ -220,6 +220,7 @@ model SirketAyarlari {
   paraBirimi          ParaBirimi @default(TRY)
   fazlaMesaiKatsayisi Decimal    @default(1.5) @db.Decimal(4, 2)
   gunlukCalismaSaati  Decimal    @default(9) @db.Decimal(4, 2)
+  sahaKilitGun        Int        @default(3) // bu günden eski saha kaydı yalnızca yetkili tarafından düzenlenir
   updatedAt           DateTime   @updatedAt
 
   @@map("sirket_ayarlari")
@@ -544,6 +545,7 @@ model KesifKalemi {
   id                String  @id @default(uuid()) @db.Uuid
   revizyonId        String  @db.Uuid
   parentId          String? @db.Uuid // grup başlığı (ör. "Kaba İnşaat > Betonarme")
+  grup              Boolean @default(false) // başlık satırı: miktar/fiyat yok, alt kalemleri toplar
   siraNo            Int
   pozId             String? @db.Uuid
   pozNo             String? // poz silinse/değişse bile anlık görüntü

@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-marka-50: #fff7ed;
+  --color-marka-100: #ffedd5;
+  --color-marka-500: #f97316;
+  --color-marka-600: #ea580c;
+  --color-marka-700: #c2410c;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-slate-100 text-slate-900 antialiased; }
+
+/* Sayısal tablolarda hizalı rakamlar */
+.rakam { font-variant-numeric: tabular-nums; }
+
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }

@@ -1,0 +1,101 @@
+/**
+ * Kurulum verisi: sistem rolleri, ilk admin, meslekler, şirket ayarları.
+ *   npm run seed            → zorunlu veri
+ *   npm run seed -- --demo  → + demo proje, cariler, poz kütüphanesi, keşif
+ */
+import { PrismaClient } from "@prisma/client";
+import { hash } from "@node-rs/argon2";
+import { SISTEM_ROLLERI } from "../src/modules/yetki/katalog";
+
+const prisma = new PrismaClient();
+const DEMO = process.argv.includes("--demo");
+
+async function main() {
+  for (const [kod, r] of Object.entries(SISTEM_ROLLERI)) {
+    await prisma.role.upsert({
+      where: { kod },
+      create: { kod, ad: r.ad, yetkiler: r.yetkiler, sistemRolu: true },
+      // Admin her zaman tüm yetkilere sahip; diğer rollerde müşterinin değişikliği korunur
+      update: kod === "ADMIN" ? { yetkiler: r.yetkiler } : {},
+    });
+  }
+  const admin = await prisma.role.findUniqueOrThrow({ where: { kod: "ADMIN" } });
+
+  const eposta = (process.env.ADMIN_EPOSTA ?? "admin@firma.local").toLowerCase();
+  const sifre = process.env.ADMIN_SIFRE ?? "Admin12345";
+  const varMi = await prisma.user.findUnique({ where: { eposta } });
+  if (!varMi) {
+    await prisma.user.create({ data: { eposta, adSoyad: "Sistem Yöneticisi", roleId: admin.id, sifreHash: await hash(sifre, { memoryCost: 19456, timeCost: 2, parallelism: 1 }) } });
+    console.log(`✔ Admin oluşturuldu: ${eposta} / ${sifre}  (ilk girişte şifreyi değiştirin)`);
+  }
+
+  await prisma.sirketAyarlari.upsert({ where: { id: 1 }, create: { id: 1, unvan: process.env.SIRKET_UNVANI ?? "Firma Adı İnşaat A.Ş." }, update: {} });
+
+  for (const ad of ["Kalıpçı", "Demirci", "Duvarcı", "Sıvacı", "Düz İşçi", "Formen", "Operatör", "Elektrikçi", "Tesisatçı", "Boyacı", "Seramikçi", "İskeleci", "Kaynakçı", "Şoför"]) {
+    await prisma.meslek.upsert({ where: { ad }, create: { ad, varsayilanBilesen: ad === "Operatör" ? "MAKINE" : "ISCILIK" }, update: {} });
+  }
+
+  if (DEMO) await demo();
+}
+
+async function demo() {
+  if (await prisma.proje.findUnique({ where: { kod: "DEMO-01" } })) return console.log("• Demo veri zaten var.");
+  const [isveren, beton, demir, taseron] = await Promise.all([
+    prisma.cari.create({ data: { kod: "120.01.001", unvan: "Örnek Yapı Kooperatifi", tipler: ["ISVEREN"], vergiNo: "1234567890" } }),
+    prisma.cari.create({ data: { kod: "320.01.001", unvan: "Akdeniz Hazır Beton Ltd.", tipler: ["TEDARIKCI"] } }),
+    prisma.cari.create({ data: { kod: "320.01.002", unvan: "Çelik Demir Ticaret A.Ş.", tipler: ["TEDARIKCI"] } }),
+    prisma.cari.create({ data: { kod: "320.02.001", unvan: "Usta Kaba İnşaat Taşeronluk", tipler: ["TASERON"] } }),
+  ]);
+  void beton; void demir; void taseron;
+
+  const kut = await prisma.pozKutuphanesi.create({ data: { ad: "Firma Birim Fiyatları 2026", yil: 2026 } });
+  const pozlar = [
+    ["15.150.1005", "C30/37 hazır beton dökülmesi (pompalı)", "M3", 1800, 250, 0, 300],
+    ["15.160.1003", "Ø8-Ø12 nervürlü betonarme çeliği (kesme, bükme, yerleştirme)", "TON", 24500, 0, 4000, 0],
+    ["15.160.1004", "Ø14-Ø32 nervürlü betonarme çeliği (kesme, bükme, yerleştirme)", "TON", 24000, 0, 3500, 0],
+    ["15.180.1003", "Plywood ile düz yüzeyli betonarme kalıbı", "M2", 180, 0, 320, 0],
+    ["FRM-BIMS-19", "19'luk bims blok ile duvar örülmesi", "M2", 260, 0, 160, 0],
+    ["FRM-BIMS-13", "13.5'luk bims blok ile duvar örülmesi", "M2", 210, 0, 150, 0],
+    ["15.275.1101", "Kaba ve ince sıva (iç cephe)", "M2", 95, 0, 140, 0],
+    ["FRM-HAFR", "Kazı (makineli, her derinlikte)", "M3", 0, 0, 0, 120],
+  ] as const;
+  const pozMap: Record<string, string> = {};
+  for (const [pozNo, tanim, birim, m, i, t, mk] of pozlar) {
+    const p = await prisma.poz.create({ data: { kutuphaneId: kut.id, pozNo, tanim, birim, malzemeFiyat: m, iscilikFiyat: i, taseronFiyat: t, makineFiyat: mk, birimFiyat: m + i + t + mk } });
+    pozMap[pozNo] = p.id;
+  }
+
+  const proje = await prisma.proje.create({
+    data: { kod: "DEMO-01", ad: "Demo Konut Projesi – A Blok", isverenCariId: isveren.id, il: "İstanbul", ilce: "Kartal", baslangic: new Date("2026-03-01"), planlananBitis: new Date("2027-09-30") },
+  });
+  const kesif = await prisma.kesif.create({ data: { projeId: proje.id, ad: "Kaba İnşaat Keşfi" } });
+  const rev = await prisma.kesifRevizyonu.create({ data: { kesifId: kesif.id, revizyonNo: 0, aciklama: "Sözleşme keşfi" } });
+
+  const grup = (siraNo: number, tanim: string, parentId?: string) =>
+    prisma.kesifKalemi.create({ data: { revizyonId: rev.id, parentId, siraNo, grup: true, tanim, birim: "GOTURU", miktar: 0, birimFiyat: 0, tutar: 0 } });
+  const kalem = async (parentId: string, siraNo: number, pozNo: string, miktar: number) => {
+    const p = await prisma.poz.findUniqueOrThrow({ where: { id: pozMap[pozNo] } });
+    await prisma.kesifKalemi.create({
+      data: {
+        revizyonId: rev.id, parentId, siraNo, pozId: p.id, pozNo, tanim: p.tanim, birim: p.birim, miktar,
+        malzemeBirimFiyat: p.malzemeFiyat, iscilikBirimFiyat: p.iscilikFiyat, taseronBirimFiyat: p.taseronFiyat, makineBirimFiyat: p.makineFiyat,
+        birimFiyat: p.birimFiyat, tutar: p.birimFiyat.mul(miktar).toDecimalPlaces(2),
+      },
+    });
+  };
+  const hafriyat = await grup(1, "Hafriyat");
+  await kalem(hafriyat.id, 1, "FRM-HAFR", 4200);
+  const betonarme = await grup(2, "Betonarme");
+  await kalem(betonarme.id, 1, "15.180.1003", 9800);
+  await kalem(betonarme.id, 2, "15.150.1005", 2350);
+  await kalem(betonarme.id, 3, "15.160.1003", 85);
+  await kalem(betonarme.id, 4, "15.160.1004", 190);
+  const duvar = await grup(3, "Duvar ve Sıva");
+  await kalem(duvar.id, 1, "FRM-BIMS-19", 3600);
+  await kalem(duvar.id, 2, "FRM-BIMS-13", 2100);
+  await kalem(duvar.id, 3, "15.275.1101", 11500);
+  await prisma.kesifRevizyonu.update({ where: { id: rev.id }, data: { durum: "ONAYLANDI", gecerliButce: true, onaylanmaTarihi: new Date() } });
+  console.log("✔ Demo proje, cariler, poz kütüphanesi ve onaylı keşif (Rev-0) oluşturuldu.");
+}
+
+main().finally(() => prisma.$disconnect());
