@@ -1,0 +1,1527 @@
+// =============================================================================
+//  İNŞAAT ERP — Veritabanı Şeması (PostgreSQL + Prisma)
+// -----------------------------------------------------------------------------
+//  Kurulum modeli : Tek şirket (her müşteriye ayrı kurulum / ayrı veritabanı)
+//  Kimlikler      : UUID — istemci (çevrimdışı cihaz) tarafında da üretilebilir
+//  Para           : Decimal(18,2)   Miktar: Decimal(18,3)   Oran: Decimal(5,2)
+//  Maliyet        : Tüm maliyet kaynakları "MaliyetHareketi" defterine yazar;
+//                   bütçe sapması, EAC ve dashboard bu tek tablodan beslenir.
+//  Çevrimdışı     : Saha tablolarında version + deletedAt + cihazId alanları,
+//                   SyncMutasyon tablosu ile idempotent senkronizasyon.
+//  Adlandırma     : Altyapı modelleri İngilizce, iş alanı modelleri Türkçe (ASCII).
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+//  ENUM'LAR
+// =============================================================================
+
+enum Birim {
+  M2
+  M3
+  MT
+  TON
+  KG
+  ADET
+  PALET
+  LT
+  SAAT
+  GUN
+  AY
+  SET
+  GOTURU
+}
+
+enum ParaBirimi {
+  TRY
+  USD
+  EUR
+}
+
+/// Maliyet kırılımı (Modül 1 bütçe bileşenleri)
+enum MaliyetBileseni {
+  MALZEME
+  ISCILIK
+  TASERON
+  MAKINE
+  GENEL_GIDER
+}
+
+enum ProjeDurumu {
+  TEKLIF
+  DEVAM_EDIYOR
+  DURDURULDU
+  TAMAMLANDI
+  IPTAL
+}
+
+enum BelgeDurumu {
+  TASLAK
+  ONAYDA
+  ONAYLANDI
+  REDDEDILDI
+  IPTAL
+}
+
+enum UcretTipi {
+  GUNLUK
+  SAATLIK
+  AYLIK
+}
+
+enum CariTipi {
+  TEDARIKCI
+  TASERON
+  ISVEREN
+  DIGER
+}
+
+enum StokHareketTipi {
+  GIRIS // irsaliye / mal kabul
+  CIKIS // imalata çıkış (tüketim)
+  TRANSFER_CIKIS // şantiyeler arası transfer — gönderen depo
+  TRANSFER_GIRIS // şantiyeler arası transfer — alan depo
+  IADE
+  SAYIM_FARKI
+}
+
+enum TalepDurumu {
+  TASLAK
+  ONAYDA
+  ONAYLANDI
+  TEKLIF_TOPLANIYOR
+  SIPARISE_DONUSTU
+  REDDEDILDI
+  IPTAL
+}
+
+enum SiparisDurumu {
+  TASLAK
+  ONAYDA
+  ONAYLANDI
+  KISMI_TESLIM
+  TAMAMLANDI
+  IPTAL
+}
+
+enum SozlesmeTipi {
+  ISVEREN // biz yükleniciyiz, işverene hakediş keseriz
+  TASERON // taşerona hakediş öderiz
+  TEDARIK // çerçeve malzeme sözleşmesi
+}
+
+enum FiyatTipi {
+  BIRIM_FIYAT
+  GOTURU
+  KARMA
+}
+
+enum HakedisDurumu {
+  TASLAK
+  ONAYDA
+  ONAYLANDI
+  ODENDI
+  REDDEDILDI
+}
+
+enum KesintiTipi {
+  AVANS_MAHSUBU
+  TEMINAT
+  STOPAJ
+  KDV_TEVKIFATI
+  SGK
+  DAMGA_VERGISI
+  CEZA
+  MALZEME_BEDELI
+  DIGER
+}
+
+enum AvansYonu {
+  VERILEN // taşerona verilen
+  ALINAN // işverenden alınan
+}
+
+enum BagimlilikTipi {
+  FS // Finish-to-Start
+  SS // Start-to-Start
+  FF // Finish-to-Finish
+  SF // Start-to-Finish
+}
+
+enum BelgeTipi {
+  SATIN_ALMA_TALEBI
+  SIPARIS
+  HAKEDIS
+  KESIF_REVIZYONU
+  SOZLESME
+  STOK_TRANSFERI
+  GUNLUK_RAPOR
+}
+
+enum OnayKarari {
+  BEKLIYOR
+  ONAYLANDI
+  REDDEDILDI
+  ATLANDI
+}
+
+enum MaliyetKaynakTipi {
+  PUANTAJ
+  BETON
+  DEMIR
+  DUVAR_MALZEMESI
+  STOK_CIKIS
+  FATURA
+  HAKEDIS
+  MANUEL
+}
+
+enum SyncIslem {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum SyncSonuc {
+  UYGULANDI
+  CAKISMA
+  REDDEDILDI
+}
+
+enum WebhookDurumu {
+  BEKLIYOR
+  GONDERILDI
+  BASARISIZ
+}
+
+// =============================================================================
+//  MODÜL 6 (ALTYAPI) — ŞİRKET, LİSANS, KULLANICI, ROL, OTURUM, DENETİM
+// =============================================================================
+
+/// Tek satırlık şirket ayarları (antet, logo, varsayılanlar)
+model SirketAyarlari {
+  id                  Int        @id @default(1)
+  unvan               String
+  vergiDairesi        String?
+  vergiNo             String?
+  adres               String?
+  telefon             String?
+  eposta              String?
+  logoDosyaId         String?    @db.Uuid
+  varsayilanKdv       Decimal    @default(20) @db.Decimal(5, 2)
+  paraBirimi          ParaBirimi @default(TRY)
+  fazlaMesaiKatsayisi Decimal    @default(1.5) @db.Decimal(4, 2)
+  gunlukCalismaSaati  Decimal    @default(9) @db.Decimal(4, 2)
+  updatedAt           DateTime   @updatedAt
+
+  @@map("sirket_ayarlari")
+}
+
+/// İmzalı lisans dosyası. Uygulama açılışta imzayı public key ile doğrular;
+/// maxKullanici / maxEszamanliOturum değerleri imzalı içerikten okunur.
+model License {
+  id                 String   @id @default(uuid()) @db.Uuid
+  lisansAnahtari     String   @unique
+  musteriUnvani      String
+  maxKullanici       Int // örn. 10 kayıtlı aktif kullanıcı
+  maxEszamanliOturum Int // örn. 5 eş zamanlı oturum
+  moduller           String[] // açık modüller (paketleme için)
+  baslangic          DateTime
+  bitis              DateTime
+  imzaliIcerik       String // JWT/Ed25519 imzalı ham lisans
+  aktif              Boolean  @default(true)
+  yuklenmeTarihi     DateTime @default(now())
+
+  @@map("licenses")
+}
+
+model Role {
+  id         String   @id @default(uuid()) @db.Uuid
+  kod        String   @unique // ADMIN, PROJE_MUDURU, SANTIYE_SEFI, SAHA_MUHENDISI, SATIN_ALMA, MUHASEBE
+  ad         String
+  sistemRolu Boolean  @default(false) // silinemez çekirdek rol
+  yetkiler   String[] // "puantaj:create", "hakedis:approve" ... (kod tarafında katalog)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  kullanicilar    User[]
+  projeUyelikleri ProjeUyesi[]
+  onayAdimlari    OnayAdimi[]
+
+  @@map("roles")
+}
+
+model User {
+  id        String    @id @default(uuid()) @db.Uuid
+  eposta    String    @unique
+  adSoyad   String
+  telefon   String?
+  sifreHash String
+  aktif     Boolean   @default(true) // aktif kullanıcı sayısı lisansa sayılır
+  roleId    String    @db.Uuid
+  sonGiris  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  role             Role          @relation(fields: [roleId], references: [id])
+  oturumlar        Session[]
+  projeUyelikleri  ProjeUyesi[]
+  onayIslemleri    OnayIslemi[]
+  onayAdimlari     OnayAdimi[]
+  gunlukRaporlar   GunlukRapor[]
+  denetimKayitlari AuditLog[]
+  cihazlar         Cihaz[]
+
+  @@map("users")
+}
+
+/// Eş zamanlı oturum denetimi: aktif = revokedAt IS NULL AND sonAktivite > now()-timeout
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  cihazId      String?   @db.Uuid
+  ipAdresi     String?
+  userAgent    String?
+  olusturma    DateTime  @default(now())
+  sonAktivite  DateTime  @default(now())
+  sonaErme     DateTime
+  revokedAt    DateTime?
+  revokeNedeni String? // "LOGOUT", "ADMIN", "LIMIT", "EXPIRED"
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cihaz Cihaz? @relation(fields: [cihazId], references: [id])
+
+  @@index([userId, revokedAt])
+  @@index([revokedAt, sonAktivite])
+  @@map("sessions")
+}
+
+/// Çevrimdışı çalışan cihaz (telefon/tablet PWA kurulumu)
+model Cihaz {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  ad         String?
+  sonSenkron DateTime?
+  createdAt  DateTime  @default(now())
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  oturumlar   Session[]
+  mutasyonlar SyncMutasyon[]
+
+  @@map("cihazlar")
+}
+
+/// Çevrimdışı kuyruktan gelen her işlem bir kez uygulanır (idempotency).
+model SyncMutasyon {
+  id                String    @id @default(uuid()) @db.Uuid
+  istemciMutasyonId String    @unique // cihazda üretilen UUID
+  cihazId           String    @db.Uuid
+  userId            String    @db.Uuid
+  varlik            String // "Puantaj", "BetonGirisi" ...
+  varlikId          String    @db.Uuid
+  islem             SyncIslem
+  bazVersiyon       Int? // istemcinin gördüğü versiyon (çakışma tespiti)
+  veri              Json
+  istemciZamani     DateTime // kaydın cihazda girildiği an
+  sunucuZamani      DateTime  @default(now())
+  sonuc             SyncSonuc
+  sonucDetay        Json?
+
+  cihaz Cihaz @relation(fields: [cihazId], references: [id])
+
+  @@index([varlik, varlikId])
+  @@map("sync_mutasyonlari")
+}
+
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  userId   String?  @db.Uuid
+  varlik   String
+  varlikId String
+  islem    String // CREATE / UPDATE / DELETE / APPROVE / LOGIN ...
+  onceki   Json?
+  sonraki  Json?
+  ipAdresi String?
+  zaman    DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([varlik, varlikId])
+  @@index([zaman])
+  @@map("audit_logs")
+}
+
+/// Ek dosyalar (irsaliye fotoğrafı, sözleşme PDF, şantiye fotoğrafı)
+model Dosya {
+  id           String   @id @default(uuid()) @db.Uuid
+  ad           String
+  mimeTipi     String
+  boyut        Int
+  depolamaYolu String // S3/MinIO anahtarı veya yerel yol
+  varlik       String?
+  varlikId     String?  @db.Uuid
+  yukleyenId   String?  @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@index([varlik, varlikId])
+  @@map("dosyalar")
+}
+
+// =============================================================================
+//  PROJE / ŞANTİYE
+// =============================================================================
+
+model Proje {
+  id             String      @id @default(uuid()) @db.Uuid
+  kod            String      @unique
+  ad             String
+  isverenCariId  String?     @db.Uuid
+  il             String?
+  ilce           String?
+  adres          String?
+  baslangic      DateTime?   @db.Date
+  planlananBitis DateTime?   @db.Date
+  durum          ProjeDurumu @default(DEVAM_EDIYOR)
+  paraBirimi     ParaBirimi  @default(TRY)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
+
+  isveren               Cari?                @relation("ProjeIsveren", fields: [isverenCariId], references: [id])
+  uyeler                ProjeUyesi[]
+  kesifler              Kesif[]
+  depolar               Depo[]
+  puantajlar            Puantaj[]
+  betonGirisleri        BetonGirisi[]
+  demirGirisleri        DemirGirisi[]
+  duvarMalzemeGirisleri DuvarMalzemeGirisi[]
+  imalatKayitlari       ImalatKaydi[]
+  gunlukRaporlar        GunlukRapor[]
+  satinAlmaTalepleri    SatinAlmaTalebi[]
+  siparisler            Siparis[]
+  sozlesmeler           Sozlesme[]
+  aktiviteler           Aktivite[]
+  maliyetHareketleri    MaliyetHareketi[]
+  onayRotalari          OnayRotasi[]
+
+  @@map("projeler")
+}
+
+/// Kullanıcının hangi projelerde yetkili olduğu (rol projeye göre değişebilir)
+model ProjeUyesi {
+  projeId String  @db.Uuid
+  userId  String  @db.Uuid
+  roleId  String? @db.Uuid // null → kullanıcının genel rolü geçerli
+
+  proje Proje @relation(fields: [projeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role  Role? @relation(fields: [roleId], references: [id])
+
+  @@id([projeId, userId])
+  @@map("proje_uyeleri")
+}
+
+// =============================================================================
+//  CARİ (Tedarikçi / Taşeron / İşveren) — muhasebe entegrasyonunun anahtarı
+// =============================================================================
+
+model Cari {
+  id           String     @id @default(uuid()) @db.Uuid
+  kod          String     @unique // muhasebe cari kodu ile eşleşir
+  unvan        String
+  tipler       CariTipi[]
+  vergiDairesi String?
+  vergiNo      String?
+  tcKimlikNo   String?
+  telefon      String?
+  eposta       String?
+  adres        String?
+  iban         String?
+  disSistemId  String? // Logo/Mikro/Netsis tarafındaki kimlik
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+
+  isverenOlduguProjeler Proje[]              @relation("ProjeIsveren")
+  personeller           Personel[]
+  betonGirisleri        BetonGirisi[]
+  demirGirisleri        DemirGirisi[]
+  duvarMalzemeGirisleri DuvarMalzemeGirisi[]
+  imalatKayitlari       ImalatKaydi[]
+  teklifler             Teklif[]
+  siparisler            Siparis[]
+  irsaliyeler           Irsaliye[]
+  faturalar             Fatura[]
+  sozlesmeler           Sozlesme[]
+
+  @@map("cariler")
+}
+
+// =============================================================================
+//  MODÜL 1 — POZ KÜTÜPHANESİ, KEŞİF, REVİZYON, BÜTÇE
+// =============================================================================
+
+model PozKutuphanesi {
+  id       String  @id @default(uuid()) @db.Uuid
+  ad       String // "ÇŞB 2026 Birim Fiyatları", "Firma İç Pozları"
+  yil      Int?
+  aciklama String?
+
+  pozlar Poz[]
+
+  @@map("poz_kutuphaneleri")
+}
+
+model Poz {
+  id           String     @id @default(uuid()) @db.Uuid
+  kutuphaneId  String     @db.Uuid
+  pozNo        String
+  tanim        String
+  uzunTanim    String?
+  birim        Birim
+  birimFiyat   Decimal    @db.Decimal(18, 2)
+  paraBirimi   ParaBirimi @default(TRY)
+  // Birim fiyatın bileşen kırılımı (toplamı birimFiyat'a eşit olmalı)
+  malzemeFiyat Decimal    @default(0) @db.Decimal(18, 2)
+  iscilikFiyat Decimal    @default(0) @db.Decimal(18, 2)
+  taseronFiyat Decimal    @default(0) @db.Decimal(18, 2)
+  makineFiyat  Decimal    @default(0) @db.Decimal(18, 2)
+  aktif        Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  kutuphane      PozKutuphanesi @relation(fields: [kutuphaneId], references: [id])
+  kesifKalemleri KesifKalemi[]
+
+  @@unique([kutuphaneId, pozNo])
+  @@map("pozlar")
+}
+
+model Kesif {
+  id        String   @id @default(uuid()) @db.Uuid
+  projeId   String   @db.Uuid
+  ad        String // "Kaba İnşaat Keşfi", "Sözleşme Keşfi"
+  aciklama  String?
+  createdAt DateTime @default(now())
+
+  proje       Proje            @relation(fields: [projeId], references: [id])
+  revizyonlar KesifRevizyonu[]
+
+  @@map("kesifler")
+}
+
+/// Rev-0, Rev-1, Rev-2 ... Bir keşifte yalnızca bir revizyon "gecerliButce" olur.
+model KesifRevizyonu {
+  id              String      @id @default(uuid()) @db.Uuid
+  kesifId         String      @db.Uuid
+  revizyonNo      Int
+  aciklama        String?
+  durum           BelgeDurumu @default(TASLAK)
+  gecerliButce    Boolean     @default(false)
+  onaylanmaTarihi DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  kesif    Kesif         @relation(fields: [kesifId], references: [id], onDelete: Cascade)
+  kalemler KesifKalemi[]
+
+  @@unique([kesifId, revizyonNo])
+  @@map("kesif_revizyonlari")
+}
+
+/// Keşif kalemi = projenin iş kırılım yapısı (WBS). Maliyet, iş programı,
+/// imalat ve sözleşme kalemleri buraya bağlanır.
+model KesifKalemi {
+  id                String  @id @default(uuid()) @db.Uuid
+  revizyonId        String  @db.Uuid
+  parentId          String? @db.Uuid // grup başlığı (ör. "Kaba İnşaat > Betonarme")
+  siraNo            Int
+  pozId             String? @db.Uuid
+  pozNo             String? // poz silinse/değişse bile anlık görüntü
+  tanim             String
+  birim             Birim
+  miktar            Decimal @db.Decimal(18, 3)
+  malzemeBirimFiyat Decimal @default(0) @db.Decimal(18, 2)
+  iscilikBirimFiyat Decimal @default(0) @db.Decimal(18, 2)
+  taseronBirimFiyat Decimal @default(0) @db.Decimal(18, 2)
+  makineBirimFiyat  Decimal @default(0) @db.Decimal(18, 2)
+  birimFiyat        Decimal @db.Decimal(18, 2) // = bileşenler toplamı
+  tutar             Decimal @db.Decimal(18, 2) // = miktar × birimFiyat
+  // Revizyonlar arası izlenebilirlik (Rev-1'deki kalem Rev-2'de hangisi)
+  oncekiKalemId     String? @db.Uuid
+
+  revizyon    KesifRevizyonu @relation(fields: [revizyonId], references: [id], onDelete: Cascade)
+  parent      KesifKalemi?   @relation("KalemAgaci", fields: [parentId], references: [id])
+  altKalemler KesifKalemi[]  @relation("KalemAgaci")
+  poz         Poz?           @relation(fields: [pozId], references: [id])
+
+  puantajlar         Puantaj[]
+  betonGirisleri     BetonGirisi[]
+  imalatKayitlari    ImalatKaydi[]
+  sozlesmeKalemleri  SozlesmeKalemi[]
+  aktiviteler        Aktivite[]
+  maliyetHareketleri MaliyetHareketi[]
+  stokHareketleri    StokHareketi[]
+
+  @@index([revizyonId, siraNo])
+  @@map("kesif_kalemleri")
+}
+
+/// Gerçekleşen maliyet defteri — bütçe sapması, EAC, dashboard'un tek kaynağı.
+/// Her saha kaydı / stok çıkışı / hakediş / fatura onaylandığında buraya yazar.
+model MaliyetHareketi {
+  id            String            @id @default(uuid()) @db.Uuid
+  projeId       String            @db.Uuid
+  kesifKalemiId String?           @db.Uuid
+  bilesen       MaliyetBileseni
+  kaynakTipi    MaliyetKaynakTipi
+  kaynakId      String            @db.Uuid
+  tarih         DateTime          @db.Date
+  aciklama      String?
+  tutar         Decimal           @db.Decimal(18, 2) // KDV hariç, belge para biriminde
+  paraBirimi    ParaBirimi        @default(TRY)
+  kur           Decimal           @default(1) @db.Decimal(18, 6)
+  tutarTry      Decimal           @db.Decimal(18, 2) // raporlama para birimi
+  createdAt     DateTime          @default(now())
+
+  proje       Proje        @relation(fields: [projeId], references: [id])
+  kesifKalemi KesifKalemi? @relation(fields: [kesifKalemiId], references: [id])
+
+  @@unique([kaynakTipi, kaynakId, bilesen])
+  @@index([projeId, tarih])
+  @@index([kesifKalemiId])
+  @@map("maliyet_hareketleri")
+}
+
+// =============================================================================
+//  MODÜL 3 — SAHA OPERASYONLARI (çevrimdışı senkronize edilen tablolar)
+//  Ortak alanlar: version, cihazId, olusturanId, createdAt, updatedAt, deletedAt
+//  Fiyat alanları: birimFiyat, kdvOrani (kullanıcı girer), tutar (KDV hariç),
+//                  kdvTutari, toplamTutar (KDV dahil), paraBirimi, kur
+// =============================================================================
+
+model Meslek {
+  id                String          @id @default(uuid()) @db.Uuid
+  ad                String          @unique // Kalıpçı, Demirci, Duvarcı, Düz İşçi, Operatör ...
+  varsayilanBilesen MaliyetBileseni @default(ISCILIK)
+
+  personeller Personel[]
+
+  @@map("meslekler")
+}
+
+model Personel {
+  id                   String    @id @default(uuid()) @db.Uuid
+  adSoyad              String
+  tcKimlikNo           String?   @unique
+  telefon              String?
+  meslekId             String    @db.Uuid
+  taseronCariId        String?   @db.Uuid // taşeron işçisi ise
+  ucretTipi            UcretTipi @default(GUNLUK)
+  gunlukUcret          Decimal?  @db.Decimal(18, 2)
+  saatlikUcret         Decimal?  @db.Decimal(18, 2)
+  fazlaMesaiSaatUcreti Decimal?  @db.Decimal(18, 2) // boşsa saatlik × katsayı
+  iseGiris             DateTime? @db.Date
+  istenCikis           DateTime? @db.Date
+  aktif                Boolean   @default(true)
+  version              Int       @default(1)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  deletedAt            DateTime?
+
+  meslek     Meslek    @relation(fields: [meslekId], references: [id])
+  taseron    Cari?     @relation(fields: [taseronCariId], references: [id])
+  puantajlar Puantaj[]
+
+  @@map("personeller")
+}
+
+/// Günlük puantaj: gunDegeri 1 = tam gün, 0.5 = yarım gün, 0 = gelmedi
+model Puantaj {
+  id                   String    @id @default(uuid()) @db.Uuid
+  projeId              String    @db.Uuid
+  personelId           String    @db.Uuid
+  tarih                DateTime  @db.Date
+  gunDegeri            Decimal   @db.Decimal(3, 2)
+  fazlaMesaiSaat       Decimal   @default(0) @db.Decimal(5, 2)
+  kesifKalemiId        String?   @db.Uuid // hangi imalatta çalıştı (opsiyonel)
+  // Hesaplama anındaki ücretlerin anlık görüntüsü (sonradan ücret değişse de bozulmaz)
+  yevmiye              Decimal   @db.Decimal(18, 2)
+  fazlaMesaiSaatUcreti Decimal   @db.Decimal(18, 2)
+  tutar                Decimal   @db.Decimal(18, 2) // gunDegeri×yevmiye + mesai×saatÜcreti
+  aciklama             String?
+  version              Int       @default(1)
+  cihazId              String?   @db.Uuid
+  olusturanId          String?   @db.Uuid
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  deletedAt            DateTime?
+
+  proje       Proje        @relation(fields: [projeId], references: [id])
+  personel    Personel     @relation(fields: [personelId], references: [id])
+  kesifKalemi KesifKalemi? @relation(fields: [kesifKalemiId], references: [id])
+
+  @@unique([projeId, personelId, tarih])
+  @@index([projeId, tarih])
+  @@map("puantajlar")
+}
+
+/// Her satır = bir transmikser (irsaliye). Mikser sayısı = satır sayısı.
+model BetonGirisi {
+  id              String     @id @default(uuid()) @db.Uuid
+  projeId         String     @db.Uuid
+  tarih           DateTime   @db.Date
+  saat            String? // "14:35"
+  tedarikciId     String?    @db.Uuid
+  irsaliyeNo      String
+  plaka           String?
+  betonSinifi     String // C25, C30, C30/37 ...
+  katki           String? // antifriz, su geçirimsiz ...
+  miktarM3        Decimal    @db.Decimal(18, 3)
+  dokumMahalli    String // "B Blok 3. Kat Döşeme"
+  kesifKalemiId   String?    @db.Uuid
+  pompaKullanildi Boolean    @default(false)
+  birimFiyat      Decimal    @db.Decimal(18, 2) // m³ fiyatı
+  kdvOrani        Decimal    @db.Decimal(5, 2)
+  tutar           Decimal    @db.Decimal(18, 2)
+  kdvTutari       Decimal    @db.Decimal(18, 2)
+  toplamTutar     Decimal    @db.Decimal(18, 2)
+  paraBirimi      ParaBirimi @default(TRY)
+  kur             Decimal    @default(1) @db.Decimal(18, 6)
+  numuneAlindi    Boolean    @default(false)
+  aciklama        String?
+  version         Int        @default(1)
+  cihazId         String?    @db.Uuid
+  olusturanId     String?    @db.Uuid
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+
+  proje       Proje        @relation(fields: [projeId], references: [id])
+  tedarikci   Cari?        @relation(fields: [tedarikciId], references: [id])
+  kesifKalemi KesifKalemi? @relation(fields: [kesifKalemiId], references: [id])
+
+  @@index([projeId, tarih])
+  @@map("beton_girisleri")
+}
+
+/// Demir girişi başlığı (bir irsaliye) + çap bazında kalemler
+model DemirGirisi {
+  id          String     @id @default(uuid()) @db.Uuid
+  projeId     String     @db.Uuid
+  tarih       DateTime   @db.Date
+  tedarikciId String?    @db.Uuid
+  irsaliyeNo  String
+  plaka       String?
+  birimFiyat  Decimal    @db.Decimal(18, 2) // TON fiyatı (çap bazında farklıysa kalemde)
+  kdvOrani    Decimal    @db.Decimal(5, 2)
+  toplamKg    Decimal    @db.Decimal(18, 3)
+  tutar       Decimal    @db.Decimal(18, 2)
+  kdvTutari   Decimal    @db.Decimal(18, 2)
+  toplamTutar Decimal    @db.Decimal(18, 2)
+  paraBirimi  ParaBirimi @default(TRY)
+  kur         Decimal    @default(1) @db.Decimal(18, 6)
+  depoId      String?    @db.Uuid // stok entegrasyonu (Faz 4)
+  aciklama    String?
+  version     Int        @default(1)
+  cihazId     String?    @db.Uuid
+  olusturanId String?    @db.Uuid
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  proje     Proje              @relation(fields: [projeId], references: [id])
+  tedarikci Cari?              @relation(fields: [tedarikciId], references: [id])
+  depo      Depo?              @relation(fields: [depoId], references: [id])
+  kalemler  DemirGirisKalemi[]
+
+  @@index([projeId, tarih])
+  @@map("demir_girisleri")
+}
+
+model DemirGirisKalemi {
+  id            String   @id @default(uuid()) @db.Uuid
+  demirGirisiId String   @db.Uuid
+  cap           Int // 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 32
+  miktarKg      Decimal  @db.Decimal(18, 3)
+  birimFiyat    Decimal? @db.Decimal(18, 2) // boşsa başlıktaki ton fiyatı
+  tutar         Decimal  @db.Decimal(18, 2)
+
+  demirGirisi DemirGirisi @relation(fields: [demirGirisiId], references: [id], onDelete: Cascade)
+
+  @@unique([demirGirisiId, cap])
+  @@map("demir_giris_kalemleri")
+}
+
+/// Bims / tuğla / gazbeton girişi (malzeme cinsi Malzeme kartından)
+model DuvarMalzemeGirisi {
+  id          String     @id @default(uuid()) @db.Uuid
+  projeId     String     @db.Uuid
+  tarih       DateTime   @db.Date
+  tedarikciId String?    @db.Uuid
+  malzemeId   String     @db.Uuid // "Bims 19'luk", "Bims 13.5'luk", "Tuğla 8.5'luk"
+  irsaliyeNo  String?
+  plaka       String?
+  paletAdedi  Decimal?   @db.Decimal(18, 3)
+  adet        Decimal    @db.Decimal(18, 3)
+  birim       Birim      @default(ADET) // fiyatlandırma birimi (ADET/PALET/M2)
+  birimFiyat  Decimal    @db.Decimal(18, 2)
+  kdvOrani    Decimal    @db.Decimal(5, 2)
+  tutar       Decimal    @db.Decimal(18, 2)
+  kdvTutari   Decimal    @db.Decimal(18, 2)
+  toplamTutar Decimal    @db.Decimal(18, 2)
+  paraBirimi  ParaBirimi @default(TRY)
+  kur         Decimal    @default(1) @db.Decimal(18, 6)
+  depoId      String?    @db.Uuid
+  aciklama    String?
+  version     Int        @default(1)
+  cihazId     String?    @db.Uuid
+  olusturanId String?    @db.Uuid
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  proje     Proje   @relation(fields: [projeId], references: [id])
+  tedarikci Cari?   @relation(fields: [tedarikciId], references: [id])
+  malzeme   Malzeme @relation(fields: [malzemeId], references: [id])
+  depo      Depo?   @relation(fields: [depoId], references: [id])
+
+  @@index([projeId, tarih])
+  @@map("duvar_malzeme_girisleri")
+}
+
+/// Günlük imalat gerçekleşmesi (örülen duvar m², kalıp m², sıva m² ...).
+/// Taşeron sözleşme kalemine bağlıysa otomatik Yeşil Defter kaydı üretir.
+model ImalatKaydi {
+  id               String    @id @default(uuid()) @db.Uuid
+  projeId          String    @db.Uuid
+  tarih            DateTime  @db.Date
+  kesifKalemiId    String?   @db.Uuid
+  sozlesmeKalemiId String?   @db.Uuid
+  taseronCariId    String?   @db.Uuid
+  tanim            String
+  mahal            String? // "A Blok 2. Kat"
+  birim            Birim
+  miktar           Decimal   @db.Decimal(18, 3)
+  // Ölçü detayı (Yeşil Defter için): adet × en × boy × yükseklik
+  olcuAdet         Decimal?  @db.Decimal(18, 3)
+  olcuEn           Decimal?  @db.Decimal(18, 3)
+  olcuBoy          Decimal?  @db.Decimal(18, 3)
+  olcuYukseklik    Decimal?  @db.Decimal(18, 3)
+  malzemeId        String?   @db.Uuid // örn. kullanılan bims cinsi
+  aciklama         String?
+  version          Int       @default(1)
+  cihazId          String?   @db.Uuid
+  olusturanId      String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  proje                Proje              @relation(fields: [projeId], references: [id])
+  kesifKalemi          KesifKalemi?       @relation(fields: [kesifKalemiId], references: [id])
+  sozlesmeKalemi       SozlesmeKalemi?    @relation(fields: [sozlesmeKalemiId], references: [id])
+  taseron              Cari?              @relation(fields: [taseronCariId], references: [id])
+  malzeme              Malzeme?           @relation(fields: [malzemeId], references: [id])
+  yesilDefterKayitlari YesilDefterKaydi[]
+
+  @@index([projeId, tarih])
+  @@map("imalat_kayitlari")
+}
+
+// =============================================================================
+//  MODÜL 7 — GÜNLÜK FAALİYET RAPORU
+//  Sayısal özetler (işçi dağılımı, beton m³, demir ton ...) kayıttan değil,
+//  canlı sorgudan gelir; kaydedilen yalnızca kullanıcı girdileri + kilitli özet.
+// =============================================================================
+
+model GunlukRapor {
+  id               String      @id @default(uuid()) @db.Uuid
+  projeId          String      @db.Uuid
+  tarih            DateTime    @db.Date
+  havaDurumu       String? // "Güneşli", "Yağmurlu" ...
+  sicaklikMin      Decimal?    @db.Decimal(4, 1)
+  sicaklikMax      Decimal?    @db.Decimal(4, 1)
+  calismaDurumu    String? // "Normal", "Yağış nedeniyle yarım gün"
+  yapilanIsler     String?
+  santiyeNotlari   String?
+  isgNotlari       String?
+  ozetAnlikGoruntu Json? // onaylandığında rakamlar dondurulur
+  durum            BelgeDurumu @default(TASLAK)
+  hazirlayanId     String?     @db.Uuid
+  version          Int         @default(1)
+  cihazId          String?     @db.Uuid
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?
+
+  proje      Proje @relation(fields: [projeId], references: [id])
+  hazirlayan User? @relation(fields: [hazirlayanId], references: [id])
+
+  @@unique([projeId, tarih])
+  @@map("gunluk_raporlar")
+}
+
+// =============================================================================
+//  MODÜL 2 — MALZEME, DEPO/AMBAR, SATIN ALMA (Talep → Teklif → Sipariş → İrsaliye)
+// =============================================================================
+
+model MalzemeGrubu {
+  id       String  @id @default(uuid()) @db.Uuid
+  ad       String  @unique // Beton, Demir, Duvar, İzolasyon, Elektrik ...
+  parentId String? @db.Uuid
+
+  parent     MalzemeGrubu?  @relation("GrupAgaci", fields: [parentId], references: [id])
+  altGruplar MalzemeGrubu[] @relation("GrupAgaci")
+  malzemeler Malzeme[]
+
+  @@map("malzeme_gruplari")
+}
+
+model Malzeme {
+  id            String   @id @default(uuid()) @db.Uuid
+  kod           String   @unique
+  ad            String
+  grupId        String?  @db.Uuid
+  birim         Birim
+  paletIcerigi  Decimal? @db.Decimal(18, 3) // örn. 1 palet = 120 adet bims
+  m2BasinaAdet  Decimal? @db.Decimal(18, 3) // örn. 19'luk bims ≈ 10 adet/m²
+  varsayilanKdv Decimal? @db.Decimal(5, 2)
+  stokTakibi    Boolean  @default(true)
+  disSistemKodu String? // muhasebe stok kodu
+  aktif         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  grup              MalzemeGrubu?        @relation(fields: [grupId], references: [id])
+  duvarGirisleri    DuvarMalzemeGirisi[]
+  imalatKayitlari   ImalatKaydi[]
+  talepKalemleri    TalepKalemi[]
+  teklifKalemleri   TeklifKalemi[]
+  siparisKalemleri  SiparisKalemi[]
+  irsaliyeKalemleri IrsaliyeKalemi[]
+  stokHareketleri   StokHareketi[]
+
+  @@map("malzemeler")
+}
+
+model Depo {
+  id      String  @id @default(uuid()) @db.Uuid
+  kod     String  @unique
+  ad      String
+  projeId String? @db.Uuid // null → merkez depo
+  aktif   Boolean @default(true)
+
+  proje           Proje?               @relation(fields: [projeId], references: [id])
+  stokHareketleri StokHareketi[]
+  demirGirisleri  DemirGirisi[]
+  duvarGirisleri  DuvarMalzemeGirisi[]
+  irsaliyeler     Irsaliye[]
+
+  @@map("depolar")
+}
+
+/// Stok = SUM(hareketler). Transfer iki satırla yazılır (transferGrupId ortak).
+model StokHareketi {
+  id             String          @id @default(uuid()) @db.Uuid
+  depoId         String          @db.Uuid
+  malzemeId      String          @db.Uuid
+  tip            StokHareketTipi
+  tarih          DateTime        @db.Date
+  miktar         Decimal         @db.Decimal(18, 3) // her zaman pozitif; yön tipten
+  birimMaliyet   Decimal?        @db.Decimal(18, 4) // ağırlıklı ortalama maliyet
+  kesifKalemiId  String?         @db.Uuid // imalata çıkışta hangi kalem
+  transferGrupId String?         @db.Uuid
+  kaynakTipi     String? // "IRSALIYE", "DEMIR_GIRISI", "DUVAR_GIRISI", "MANUEL"
+  kaynakId       String?         @db.Uuid
+  aciklama       String?
+  olusturanId    String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+
+  depo        Depo         @relation(fields: [depoId], references: [id])
+  malzeme     Malzeme      @relation(fields: [malzemeId], references: [id])
+  kesifKalemi KesifKalemi? @relation(fields: [kesifKalemiId], references: [id])
+
+  @@index([depoId, malzemeId, tarih])
+  @@index([kaynakTipi, kaynakId])
+  @@map("stok_hareketleri")
+}
+
+model SatinAlmaTalebi {
+  id            String      @id @default(uuid()) @db.Uuid
+  no            String      @unique // ST-2026-0001
+  projeId       String      @db.Uuid
+  talepTarihi   DateTime    @db.Date
+  ihtiyacTarihi DateTime?   @db.Date
+  aciliyet      Int         @default(2) // 1 acil, 2 normal, 3 düşük
+  aciklama      String?
+  durum         TalepDurumu @default(TASLAK)
+  talepEdenId   String?     @db.Uuid
+  version       Int         @default(1)
+  cihazId       String?     @db.Uuid
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  proje      Proje         @relation(fields: [projeId], references: [id])
+  kalemler   TalepKalemi[]
+  teklifler  Teklif[]
+  siparisler Siparis[]
+
+  @@map("satin_alma_talepleri")
+}
+
+model TalepKalemi {
+  id            String  @id @default(uuid()) @db.Uuid
+  talepId       String  @db.Uuid
+  malzemeId     String? @db.Uuid
+  tanim         String // malzeme kartı yoksa serbest metin / hizmet
+  birim         Birim
+  miktar        Decimal @db.Decimal(18, 3)
+  kesifKalemiId String? @db.Uuid
+  aciklama      String?
+
+  talep           SatinAlmaTalebi @relation(fields: [talepId], references: [id], onDelete: Cascade)
+  malzeme         Malzeme?        @relation(fields: [malzemeId], references: [id])
+  teklifKalemleri TeklifKalemi[]
+
+  @@map("talep_kalemleri")
+}
+
+model Teklif {
+  id           String     @id @default(uuid()) @db.Uuid
+  talepId      String     @db.Uuid
+  tedarikciId  String     @db.Uuid
+  teklifNo     String?
+  teklifTarihi DateTime   @db.Date
+  gecerlilik   DateTime?  @db.Date
+  vadeGun      Int        @default(0) // ödeme vadesi
+  teslimGun    Int? // teslim süresi
+  nakliyeDahil Boolean    @default(true)
+  paraBirimi   ParaBirimi @default(TRY)
+  kur          Decimal    @default(1) @db.Decimal(18, 6)
+  tutar        Decimal    @db.Decimal(18, 2)
+  kdvTutari    Decimal    @db.Decimal(18, 2)
+  toplamTutar  Decimal    @db.Decimal(18, 2)
+  secildi      Boolean    @default(false)
+  aciklama     String?
+  createdAt    DateTime   @default(now())
+
+  talep     SatinAlmaTalebi @relation(fields: [talepId], references: [id], onDelete: Cascade)
+  tedarikci Cari            @relation(fields: [tedarikciId], references: [id])
+  kalemler  TeklifKalemi[]
+  siparis   Siparis?
+
+  @@map("teklifler")
+}
+
+model TeklifKalemi {
+  id            String  @id @default(uuid()) @db.Uuid
+  teklifId      String  @db.Uuid
+  talepKalemiId String  @db.Uuid
+  malzemeId     String? @db.Uuid
+  miktar        Decimal @db.Decimal(18, 3)
+  birimFiyat    Decimal @db.Decimal(18, 4)
+  kdvOrani      Decimal @db.Decimal(5, 2)
+  tutar         Decimal @db.Decimal(18, 2)
+
+  teklif      Teklif      @relation(fields: [teklifId], references: [id], onDelete: Cascade)
+  talepKalemi TalepKalemi @relation(fields: [talepKalemiId], references: [id])
+  malzeme     Malzeme?    @relation(fields: [malzemeId], references: [id])
+
+  @@unique([teklifId, talepKalemiId])
+  @@map("teklif_kalemleri")
+}
+
+model Siparis {
+  id            String        @id @default(uuid()) @db.Uuid
+  no            String        @unique // SP-2026-0001
+  projeId       String        @db.Uuid
+  tedarikciId   String        @db.Uuid
+  talepId       String?       @db.Uuid
+  teklifId      String?       @unique @db.Uuid
+  siparisTarihi DateTime      @db.Date
+  teslimTarihi  DateTime?     @db.Date
+  vadeGun       Int           @default(0)
+  paraBirimi    ParaBirimi    @default(TRY)
+  kur           Decimal       @default(1) @db.Decimal(18, 6)
+  tutar         Decimal       @db.Decimal(18, 2)
+  kdvTutari     Decimal       @db.Decimal(18, 2)
+  toplamTutar   Decimal       @db.Decimal(18, 2)
+  durum         SiparisDurumu @default(TASLAK)
+  aciklama      String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  proje       Proje            @relation(fields: [projeId], references: [id])
+  tedarikci   Cari             @relation(fields: [tedarikciId], references: [id])
+  talep       SatinAlmaTalebi? @relation(fields: [talepId], references: [id])
+  teklif      Teklif?          @relation(fields: [teklifId], references: [id])
+  kalemler    SiparisKalemi[]
+  irsaliyeler Irsaliye[]
+
+  @@map("siparisler")
+}
+
+model SiparisKalemi {
+  id            String  @id @default(uuid()) @db.Uuid
+  siparisId     String  @db.Uuid
+  malzemeId     String? @db.Uuid
+  tanim         String
+  birim         Birim
+  miktar        Decimal @db.Decimal(18, 3)
+  teslimAlinan  Decimal @default(0) @db.Decimal(18, 3)
+  birimFiyat    Decimal @db.Decimal(18, 4)
+  kdvOrani      Decimal @db.Decimal(5, 2)
+  tutar         Decimal @db.Decimal(18, 2)
+  kesifKalemiId String? @db.Uuid
+
+  siparis           Siparis          @relation(fields: [siparisId], references: [id], onDelete: Cascade)
+  malzeme           Malzeme?         @relation(fields: [malzemeId], references: [id])
+  irsaliyeKalemleri IrsaliyeKalemi[]
+
+  @@map("siparis_kalemleri")
+}
+
+/// Mal / hizmet kabul irsaliyesi → onayında StokHareketi(GIRIS) üretir
+model Irsaliye {
+  id           String   @id @default(uuid()) @db.Uuid
+  irsaliyeNo   String
+  tarih        DateTime @db.Date
+  tedarikciId  String   @db.Uuid
+  siparisId    String?  @db.Uuid
+  depoId       String   @db.Uuid
+  plaka        String?
+  teslimAlanId String?  @db.Uuid
+  aciklama     String?
+  createdAt    DateTime @default(now())
+
+  tedarikci Cari             @relation(fields: [tedarikciId], references: [id])
+  siparis   Siparis?         @relation(fields: [siparisId], references: [id])
+  depo      Depo             @relation(fields: [depoId], references: [id])
+  kalemler  IrsaliyeKalemi[]
+  faturalar Fatura[]
+
+  @@unique([tedarikciId, irsaliyeNo])
+  @@map("irsaliyeler")
+}
+
+model IrsaliyeKalemi {
+  id              String   @id @default(uuid()) @db.Uuid
+  irsaliyeId      String   @db.Uuid
+  siparisKalemiId String?  @db.Uuid
+  malzemeId       String   @db.Uuid
+  miktar          Decimal  @db.Decimal(18, 3)
+  birimFiyat      Decimal? @db.Decimal(18, 4)
+
+  irsaliye      Irsaliye       @relation(fields: [irsaliyeId], references: [id], onDelete: Cascade)
+  siparisKalemi SiparisKalemi? @relation(fields: [siparisKalemiId], references: [id])
+  malzeme       Malzeme        @relation(fields: [malzemeId], references: [id])
+
+  @@map("irsaliye_kalemleri")
+}
+
+/// Alış faturası (muhasebe entegrasyonuna aktarılan belge)
+model Fatura {
+  id                  String     @id @default(uuid()) @db.Uuid
+  faturaNo            String
+  ettn                String?    @unique // e-Fatura UUID
+  tarih               DateTime   @db.Date
+  cariId              String     @db.Uuid
+  projeId             String?    @db.Uuid
+  irsaliyeId          String?    @db.Uuid
+  vadeTarihi          DateTime?  @db.Date
+  paraBirimi          ParaBirimi @default(TRY)
+  kur                 Decimal    @default(1) @db.Decimal(18, 6)
+  tutar               Decimal    @db.Decimal(18, 2)
+  kdvTutari           Decimal    @db.Decimal(18, 2)
+  tevkifatTutari      Decimal    @default(0) @db.Decimal(18, 2)
+  toplamTutar         Decimal    @db.Decimal(18, 2)
+  muhasebeyeAktarildi DateTime?
+  disSistemId         String?
+  createdAt           DateTime   @default(now())
+
+  cari     Cari      @relation(fields: [cariId], references: [id])
+  irsaliye Irsaliye? @relation(fields: [irsaliyeId], references: [id])
+
+  @@unique([cariId, faturaNo])
+  @@map("faturalar")
+}
+
+// =============================================================================
+//  MODÜL 4 — SÖZLEŞME, ZEYİLNAME, AVANS, YEŞİL DEFTER, HAKEDİŞ
+// =============================================================================
+
+model Sozlesme {
+  id               String       @id @default(uuid()) @db.Uuid
+  no               String       @unique
+  projeId          String       @db.Uuid
+  cariId           String       @db.Uuid
+  tip              SozlesmeTipi
+  fiyatTipi        FiyatTipi    @default(BIRIM_FIYAT)
+  konu             String
+  imzaTarihi       DateTime?    @db.Date
+  baslangic        DateTime?    @db.Date
+  bitis            DateTime?    @db.Date
+  sozlesmeBedeli   Decimal      @db.Decimal(18, 2) // KDV hariç
+  paraBirimi       ParaBirimi   @default(TRY)
+  kdvOrani         Decimal      @db.Decimal(5, 2)
+  teminatOrani     Decimal      @default(0) @db.Decimal(5, 2) // her hakedişten kesilen %
+  avansMahsupOrani Decimal      @default(0) @db.Decimal(5, 2) // avans mahsup %
+  stopajOrani      Decimal      @default(0) @db.Decimal(5, 2)
+  tevkifatOrani    String? // "2/10", "4/10", "9/10"
+  fiyatFarkiVar    Boolean      @default(false)
+  durum            BelgeDurumu  @default(TASLAK)
+  aciklama         String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  proje        Proje            @relation(fields: [projeId], references: [id])
+  cari         Cari             @relation(fields: [cariId], references: [id])
+  kalemler     SozlesmeKalemi[]
+  zeyilnameler Zeyilname[]
+  avanslar     Avans[]
+  hakedisler   Hakedis[]
+
+  @@map("sozlesmeler")
+}
+
+model SozlesmeKalemi {
+  id            String  @id @default(uuid()) @db.Uuid
+  sozlesmeId    String  @db.Uuid
+  zeyilnameId   String? @db.Uuid // zeyilname ile eklendiyse
+  siraNo        Int
+  pozNo         String?
+  tanim         String
+  birim         Birim
+  miktar        Decimal @db.Decimal(18, 3) // götürü kalemde 1
+  birimFiyat    Decimal @db.Decimal(18, 2)
+  tutar         Decimal @db.Decimal(18, 2)
+  kesifKalemiId String? @db.Uuid
+
+  sozlesme         Sozlesme           @relation(fields: [sozlesmeId], references: [id], onDelete: Cascade)
+  zeyilname        Zeyilname?         @relation(fields: [zeyilnameId], references: [id])
+  kesifKalemi      KesifKalemi?       @relation(fields: [kesifKalemiId], references: [id])
+  imalatKayitlari  ImalatKaydi[]
+  yesilDefter      YesilDefterKaydi[]
+  hakedisKalemleri HakedisKalemi[]
+
+  @@map("sozlesme_kalemleri")
+}
+
+/// Ek protokol: bedel artışı/azalışı, süre uzatımı, yeni kalem
+model Zeyilname {
+  id         String    @id @default(uuid()) @db.Uuid
+  sozlesmeId String    @db.Uuid
+  no         Int
+  tarih      DateTime  @db.Date
+  konu       String
+  bedelFarki Decimal   @default(0) @db.Decimal(18, 2)
+  yeniBitis  DateTime? @db.Date
+  aciklama   String?
+
+  sozlesme Sozlesme         @relation(fields: [sozlesmeId], references: [id], onDelete: Cascade)
+  kalemler SozlesmeKalemi[]
+
+  @@unique([sozlesmeId, no])
+  @@map("zeyilnameler")
+}
+
+model Avans {
+  id         String     @id @default(uuid()) @db.Uuid
+  sozlesmeId String     @db.Uuid
+  yon        AvansYonu
+  tarih      DateTime   @db.Date
+  tutar      Decimal    @db.Decimal(18, 2)
+  paraBirimi ParaBirimi @default(TRY)
+  aciklama   String?
+
+  sozlesme Sozlesme @relation(fields: [sozlesmeId], references: [id], onDelete: Cascade)
+
+  @@map("avanslar")
+}
+
+/// Yeşil defter (metraj cetveli): sahadaki ImalatKaydi'ndan otomatik üretilir,
+/// hakedişe girene kadar düzenlenebilir; hakedişe bağlanınca kilitlenir.
+model YesilDefterKaydi {
+  id               String   @id @default(uuid()) @db.Uuid
+  sozlesmeKalemiId String   @db.Uuid
+  imalatKaydiId    String?  @db.Uuid
+  tarih            DateTime @db.Date
+  mahal            String?
+  aciklama         String?
+  adet             Decimal? @db.Decimal(18, 3)
+  en               Decimal? @db.Decimal(18, 3)
+  boy              Decimal? @db.Decimal(18, 3)
+  yukseklik        Decimal? @db.Decimal(18, 3)
+  miktar           Decimal  @db.Decimal(18, 3) // ölçülerin çarpımı veya serbest
+  hakedisId        String?  @db.Uuid // hangi hakedişte ödendi
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sozlesmeKalemi SozlesmeKalemi @relation(fields: [sozlesmeKalemiId], references: [id])
+  imalatKaydi    ImalatKaydi?   @relation(fields: [imalatKaydiId], references: [id])
+  hakedis        Hakedis?       @relation(fields: [hakedisId], references: [id])
+
+  @@index([sozlesmeKalemiId, tarih])
+  @@map("yesil_defter_kayitlari")
+}
+
+/// Hakediş — kümülatif yöntem:
+///  Bu Dönem Yapılan İş = Kümülatif İş Tutarı − Önceki Hakedişlerin Kümülatifi
+///  Ödenecek Net = Bu Dönem İş + KDV − (Avans Mahsubu + Teminat + Stopaj + Tevkifat + Diğer)
+model Hakedis {
+  id                  String        @id @default(uuid()) @db.Uuid
+  sozlesmeId          String        @db.Uuid
+  no                  Int
+  donemBaslangic      DateTime      @db.Date
+  donemBitis          DateTime      @db.Date
+  kumulatifIsTutari   Decimal       @db.Decimal(18, 2)
+  oncekiIsTutari      Decimal       @db.Decimal(18, 2)
+  buDonemIsTutari     Decimal       @db.Decimal(18, 2)
+  fiyatFarki          Decimal       @default(0) @db.Decimal(18, 2)
+  kdvTutari           Decimal       @db.Decimal(18, 2)
+  toplamKesinti       Decimal       @db.Decimal(18, 2)
+  odenecekNetTutar    Decimal       @db.Decimal(18, 2)
+  durum               HakedisDurumu @default(TASLAK)
+  odemeTarihi         DateTime?     @db.Date
+  muhasebeyeAktarildi DateTime?
+  aciklama            String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  sozlesme    Sozlesme           @relation(fields: [sozlesmeId], references: [id])
+  kalemler    HakedisKalemi[]
+  kesintiler  HakedisKesinti[]
+  yesilDefter YesilDefterKaydi[]
+
+  @@unique([sozlesmeId, no])
+  @@map("hakedisler")
+}
+
+model HakedisKalemi {
+  id               String  @id @default(uuid()) @db.Uuid
+  hakedisId        String  @db.Uuid
+  sozlesmeKalemiId String  @db.Uuid
+  oncekiMiktar     Decimal @db.Decimal(18, 3)
+  buDonemMiktar    Decimal @db.Decimal(18, 3)
+  kumulatifMiktar  Decimal @db.Decimal(18, 3)
+  birimFiyat       Decimal @db.Decimal(18, 2)
+  kumulatifTutar   Decimal @db.Decimal(18, 2)
+  buDonemTutar     Decimal @db.Decimal(18, 2)
+
+  hakedis        Hakedis        @relation(fields: [hakedisId], references: [id], onDelete: Cascade)
+  sozlesmeKalemi SozlesmeKalemi @relation(fields: [sozlesmeKalemiId], references: [id])
+
+  @@unique([hakedisId, sozlesmeKalemiId])
+  @@map("hakedis_kalemleri")
+}
+
+model HakedisKesinti {
+  id        String      @id @default(uuid()) @db.Uuid
+  hakedisId String      @db.Uuid
+  tip       KesintiTipi
+  aciklama  String?
+  oran      Decimal?    @db.Decimal(5, 2)
+  tutar     Decimal     @db.Decimal(18, 2)
+
+  hakedis Hakedis @relation(fields: [hakedisId], references: [id], onDelete: Cascade)
+
+  @@map("hakedis_kesintileri")
+}
+
+// =============================================================================
+//  MODÜL 5 — İŞ PROGRAMI, BAĞIMLILIKLAR, FİZİKSEL İLERLEME
+//  (MS Project / Primavera CSV-XML alış verişi için kod/WBS alanları)
+// =============================================================================
+
+model Aktivite {
+  id              String    @id @default(uuid()) @db.Uuid
+  projeId         String    @db.Uuid
+  parentId        String?   @db.Uuid
+  kod             String // Primavera Activity ID / MSP WBS
+  ad              String
+  kesifKalemiId   String?   @db.Uuid
+  planBaslangic   DateTime  @db.Date
+  planBitis       DateTime  @db.Date
+  sureGun         Int
+  gercekBaslangic DateTime? @db.Date
+  gercekBitis     DateTime? @db.Date
+  agirlik         Decimal   @default(0) @db.Decimal(9, 6) // proje içindeki ağırlık (bütçe payı)
+  siraNo          Int
+  disSistemId     String? // MSP UID / P6 ObjectId
+
+  proje          Proje                 @relation(fields: [projeId], references: [id], onDelete: Cascade)
+  parent         Aktivite?             @relation("AktiviteAgaci", fields: [parentId], references: [id])
+  altAktiviteler Aktivite[]            @relation("AktiviteAgaci")
+  kesifKalemi    KesifKalemi?          @relation(fields: [kesifKalemiId], references: [id])
+  oncekiler      AktiviteBagimliligi[] @relation("Sonraki")
+  sonrakiler     AktiviteBagimliligi[] @relation("Onceki")
+  ilerlemeler    IlerlemeKaydi[]
+
+  @@unique([projeId, kod])
+  @@map("aktiviteler")
+}
+
+model AktiviteBagimliligi {
+  oncekiId   String         @db.Uuid
+  sonrakiId  String         @db.Uuid
+  tip        BagimlilikTipi @default(FS)
+  gecikmeGun Int            @default(0) // lag (negatif = lead)
+
+  onceki  Aktivite @relation("Onceki", fields: [oncekiId], references: [id], onDelete: Cascade)
+  sonraki Aktivite @relation("Sonraki", fields: [sonrakiId], references: [id], onDelete: Cascade)
+
+  @@id([oncekiId, sonrakiId])
+  @@map("aktivite_bagimliliklari")
+}
+
+/// Fiziksel ilerleme ölçümü (%) — maliyet ilerlemesi MaliyetHareketi'nden hesaplanır.
+/// EAC = Gerçekleşen Maliyet + (BAC − Kazanılmış Değer) / CPI
+model IlerlemeKaydi {
+  id            String   @id @default(uuid()) @db.Uuid
+  aktiviteId    String   @db.Uuid
+  tarih         DateTime @db.Date
+  fizikselYuzde Decimal  @db.Decimal(5, 2)
+  aciklama      String?
+  olusturanId   String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  aktivite Aktivite @relation(fields: [aktiviteId], references: [id], onDelete: Cascade)
+
+  @@unique([aktiviteId, tarih])
+  @@map("ilerleme_kayitlari")
+}
+
+// =============================================================================
+//  MODÜL 6 — ELEKTRONİK ONAY ROTALARI
+// =============================================================================
+
+/// Belge tipine + (opsiyonel) projeye + tutar aralığına göre seçilen rota
+model OnayRotasi {
+  id        String    @id @default(uuid()) @db.Uuid
+  ad        String
+  belgeTipi BelgeTipi
+  projeId   String?   @db.Uuid // null → tüm projeler
+  minTutar  Decimal?  @db.Decimal(18, 2)
+  maxTutar  Decimal?  @db.Decimal(18, 2)
+  oncelik   Int       @default(0)
+  aktif     Boolean   @default(true)
+
+  proje    Proje?       @relation(fields: [projeId], references: [id])
+  adimlar  OnayAdimi[]
+  talepler OnayTalebi[]
+
+  @@index([belgeTipi, aktif])
+  @@map("onay_rotalari")
+}
+
+/// Adım ya bir role ya da belirli bir kullanıcıya atanır
+model OnayAdimi {
+  id         String   @id @default(uuid()) @db.Uuid
+  rotaId     String   @db.Uuid
+  sira       Int
+  roleId     String?  @db.Uuid
+  userId     String?  @db.Uuid
+  limitTutar Decimal? @db.Decimal(18, 2) // bu adım bu tutarın altındaysa son adımdır
+
+  rota OnayRotasi @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+  role Role?      @relation(fields: [roleId], references: [id])
+  user User?      @relation(fields: [userId], references: [id])
+
+  @@unique([rotaId, sira])
+  @@map("onay_adimlari")
+}
+
+model OnayTalebi {
+  id         String      @id @default(uuid()) @db.Uuid
+  belgeTipi  BelgeTipi
+  belgeId    String      @db.Uuid
+  rotaId     String      @db.Uuid
+  tutar      Decimal?    @db.Decimal(18, 2)
+  mevcutSira Int         @default(1)
+  durum      BelgeDurumu @default(ONAYDA)
+  baslatanId String?     @db.Uuid
+  createdAt  DateTime    @default(now())
+  tamamlanma DateTime?
+
+  rota     OnayRotasi   @relation(fields: [rotaId], references: [id])
+  islemler OnayIslemi[]
+
+  @@index([belgeTipi, belgeId])
+  @@index([durum])
+  @@map("onay_talepleri")
+}
+
+model OnayIslemi {
+  id           String     @id @default(uuid()) @db.Uuid
+  onayTalebiId String     @db.Uuid
+  sira         Int
+  userId       String     @db.Uuid
+  karar        OnayKarari
+  aciklama     String?
+  zaman        DateTime   @default(now())
+
+  onayTalebi OnayTalebi @relation(fields: [onayTalebiId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id])
+
+  @@map("onay_islemleri")
+}
+
+// =============================================================================
+//  ENTEGRASYON — REST API anahtarları, Webhook abonelikleri, giden kutusu
+// =============================================================================
+
+model ApiAnahtari {
+  id          String    @id @default(uuid()) @db.Uuid
+  ad          String // "Logo Entegrasyonu"
+  anahtarHash String    @unique
+  onEk        String // anahtarın ilk 8 karakteri (listede gösterim)
+  yetkiler    String[] // "hakedis:read", "fatura:read", "cari:write"
+  sonKullanim DateTime?
+  iptal       DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@map("api_anahtarlari")
+}
+
+model WebhookAboneligi {
+  id           String   @id @default(uuid()) @db.Uuid
+  url          String
+  olaylar      String[] // "hakedis.onaylandi", "fatura.olusturuldu", "cari.guncellendi"
+  gizliAnahtar String // HMAC-SHA256 imza anahtarı
+  aktif        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  teslimatlar WebhookTeslimati[]
+
+  @@map("webhook_abonelikleri")
+}
+
+/// Transactional outbox: olay iş kaydıyla aynı transaction'da yazılır,
+/// worker tarafından gönderilir, başarısızsa artan aralıkla yeniden denenir.
+model WebhookTeslimati {
+  id            String        @id @default(uuid()) @db.Uuid
+  abonelikId    String        @db.Uuid
+  olay          String
+  veri          Json
+  durum         WebhookDurumu @default(BEKLIYOR)
+  denemeSayisi  Int           @default(0)
+  sonrakiDeneme DateTime      @default(now())
+  sonYanit      String?
+  createdAt     DateTime      @default(now())
+
+  abonelik WebhookAboneligi @relation(fields: [abonelikId], references: [id], onDelete: Cascade)
+
+  @@index([durum, sonrakiDeneme])
+  @@map("webhook_teslimatlari")
+}
