@@ -30,10 +30,13 @@ services:
       ADMIN_EPOSTA: ${ADMIN_EPOSTA:-admin@firma.local}
       ADMIN_SIFRE: ${ADMIN_SIFRE:-Admin12345}
       SIRKET_UNVANI: ${SIRKET_UNVANI:-Firma Adı İnşaat A.Ş.}
+      DOSYA_DIZINI: /app/depo
     volumes:
       - ../keys/lisans_public.pem:/app/keys/lisans_public.pem:ro
+      - dokumanlar:/app/depo
     ports:
       - "3000:3000"
 
 volumes:
   pgdata:
+  dokumanlar:

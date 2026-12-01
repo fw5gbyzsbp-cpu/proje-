@@ -10,6 +10,7 @@ import { metin, onayKutusu, opsMetin, opsSayi, opsUuid, uuid } from "@/lib/sema"
 import { miktar3 } from "@/lib/para";
 import { islemYetkisi, IslemHatasi } from "@/modules/yetki/guard";
 import { birimFiyatCoz, tutarHesapla } from "@/modules/poz/hesap";
+import { revizyonKopyala } from "./service";
 
 const yol = (projeId: string, kesifId?: string) => (kesifId ? `/projeler/${projeId}/kesif/${kesifId}` : `/projeler/${projeId}/kesif`);
 
@@ -47,26 +48,8 @@ export async function revizyonOlustur(_: EylemSonucu, fd: FormData) {
     const kaynak = await revizyonGetir(uuid.parse(fd.get("kaynakRevizyonId")));
     const u = await islemYetkisi("kesif:yonet", { projeId: kaynak.kesif.projeId });
     const aciklama = fd.get("aciklama")?.toString().trim() || null;
-    const yeni = await prisma.$transaction(async (tx) => {
-      const son = await tx.kesifRevizyonu.aggregate({ where: { kesifId: kaynak.kesifId }, _max: { revizyonNo: true } });
-      const rev = await tx.kesifRevizyonu.create({
-        data: { kesifId: kaynak.kesifId, revizyonNo: (son._max.revizyonNo ?? 0) + 1, aciklama },
-      });
-      const kalemler = await tx.kesifKalemi.findMany({ where: { revizyonId: kaynak.id } });
-      const idMap = new Map(kalemler.map((k) => [k.id, crypto.randomUUID()]));
-      if (kalemler.length)
-        await tx.kesifKalemi.createMany({
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          data: kalemler.map(({ id, revizyonId: _r, ...k }) => ({
-            ...k,
-            id: idMap.get(id)!,
-            revizyonId: rev.id,
-            parentId: k.parentId ? idMap.get(k.parentId) ?? null : null,
-            oncekiKalemId: id,
-          })),
-        });
-      return rev;
-    });
+    const asama = fd.get("asama") === "UYGULAMA" ? "UYGULAMA" : fd.get("asama") === "TEKLIF" ? "TEKLIF" : undefined;
+    const yeni = await prisma.$transaction((tx) => revizyonKopyala(tx, kaynak.id, { aciklama, asama }));
     await auditLog({ userId: u.id, varlik: "KesifRevizyonu", varlikId: yeni.id, islem: "CREATE", sonraki: { ...yeni, kaynak: kaynak.id } });
     hedef = `${yol(kaynak.kesif.projeId, kaynak.kesifId)}?rev=${yeni.id}`;
   });

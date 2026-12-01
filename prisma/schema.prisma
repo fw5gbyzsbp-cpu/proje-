@@ -56,11 +56,59 @@ enum MaliyetBileseni {
 }
 
 enum ProjeDurumu {
-  TEKLIF
-  DEVAM_EDIYOR
+  TEKLIF // teklif hazırlanıyor / işverende
+  SOZLESME_ASAMASI // teklif kabul edildi; ihale, sözleşme, yer teslimi
+  DEVAM_EDIYOR // inşaat süreci
   DURDURULDU
   TAMAMLANDI
   IPTAL
+}
+
+/// Keşif revizyonunun hangi aşamaya ait olduğu (PDF: Maliyetlendirme → Maliyetlendirme Güncellemesi)
+enum MaliyetAsamasi {
+  TEKLIF // teklif öncesi maliyet tahmini
+  UYGULAMA // teklif kabulünden sonra ihale fiyatlarıyla güncellenmiş bütçe
+}
+
+enum TeklifDurumu {
+  TASLAK
+  GONDERILDI
+  KABUL
+  RED
+  REVIZE_EDILDI // fiyat revizyonu istendi, yeni teklif no açıldı
+  IPTAL
+}
+
+enum DolayliKategori {
+  SANTIYE_PERSONELI // şantiye şefi, mühendis, bekçi, aşçı ... maaşları
+  SANTIYE_KURULUM // konteyner, şantiye çiti, yemekhane, WC
+  ENERJI_SU_ILETISIM
+  ARAC_MAKINE_KIRA // vinç, araç, iş makinesi kira (doğrudan imalata bağlanmayan)
+  SIGORTA
+  TEMINAT_FINANSMAN // teminat mektubu komisyonu, finansman gideri
+  RESMI_GIDERLER // harç, ruhsat, damga vergisi, noter
+  ISG // iş güvenliği, KKD, eğitim
+  GENEL_MERKEZ_PAYI
+  DIGER
+}
+
+enum DolayliHesapTipi {
+  AYLIK // aylık tutar × ay sayısı
+  GOTURU // tek tutar
+  ORAN // doğrudan maliyetin %'si
+}
+
+enum AsamaGrubu {
+  SOZLESME_SURECI
+  INSAAT_SURECI
+  KAPANIS
+}
+
+enum AsamaDurumu {
+  BEKLIYOR
+  DEVAM_EDIYOR
+  TAMAMLANDI
+  GEREKMIYOR
 }
 
 enum BelgeDurumu {
@@ -208,20 +256,21 @@ enum WebhookDurumu {
 
 /// Tek satırlık şirket ayarları (antet, logo, varsayılanlar)
 model SirketAyarlari {
-  id                  Int        @id @default(1)
-  unvan               String
-  vergiDairesi        String?
-  vergiNo             String?
-  adres               String?
-  telefon             String?
-  eposta              String?
-  logoDosyaId         String?    @db.Uuid
-  varsayilanKdv       Decimal    @default(20) @db.Decimal(5, 2)
-  paraBirimi          ParaBirimi @default(TRY)
-  fazlaMesaiKatsayisi Decimal    @default(1.5) @db.Decimal(4, 2)
-  gunlukCalismaSaati  Decimal    @default(9) @db.Decimal(4, 2)
-  sahaKilitGun        Int        @default(3) // bu günden eski saha kaydı yalnızca yetkili tarafından düzenlenir
-  updatedAt           DateTime   @updatedAt
+  id                      Int        @id @default(1)
+  unvan                   String
+  vergiDairesi            String?
+  vergiNo                 String?
+  adres                   String?
+  telefon                 String?
+  eposta                  String?
+  logoDosyaId             String?    @db.Uuid
+  varsayilanKdv           Decimal    @default(20) @db.Decimal(5, 2)
+  paraBirimi              ParaBirimi @default(TRY)
+  fazlaMesaiKatsayisi     Decimal    @default(1.5) @db.Decimal(4, 2)
+  gunlukCalismaSaati      Decimal    @default(9) @db.Decimal(4, 2)
+  uygulananYetkiSurumleri String[]   @default([])
+  sahaKilitGun            Int        @default(3) // bu günden eski saha kaydı yalnızca yetkili tarafından düzenlenir
+  updatedAt               DateTime   @updatedAt
 
   @@map("sirket_ayarlari")
 }
@@ -272,7 +321,7 @@ model User {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  role             Role          @relation(fields: [roleId], references: [id])
+  role             Role           @relation(fields: [roleId], references: [id])
   oturumlar        Session[]
   projeUyelikleri  ProjeUyesi[]
   onayIslemleri    OnayIslemi[]
@@ -280,6 +329,7 @@ model User {
   gunlukRaporlar   GunlukRapor[]
   denetimKayitlari AuditLog[]
   cihazlar         Cihaz[]
+  sorumluAsamalar  ProjeAsamasi[]
 
   @@map("users")
 }
@@ -362,17 +412,30 @@ model AuditLog {
 }
 
 /// Ek dosyalar (irsaliye fotoğrafı, sözleşme PDF, şantiye fotoğrafı)
+/// Bilgi kütüphanesi / proje dokümanları. Aynı (proje, klasör, ad) için yeni yükleme yeni sürüm olur.
 model Dosya {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   ad           String
   mimeTipi     String
   boyut        Int
-  depolamaYolu String // S3/MinIO anahtarı veya yerel yol
+  depolamaYolu String // yerel disk (DOSYA_DIZINI) veya S3/MinIO anahtarı
+  sha256       String?
+  projeId      String?   @db.Uuid // null → şirket geneli kütüphane (şablon, mevzuat)
+  klasor       String    @default("Genel")
+  aciklama     String?
+  surum        Int       @default(1)
+  sonSurum     Boolean   @default(true)
+  asamaId      String?   @db.Uuid
   varlik       String?
-  varlikId     String?  @db.Uuid
-  yukleyenId   String?  @db.Uuid
-  createdAt    DateTime @default(now())
+  varlikId     String?   @db.Uuid
+  yukleyenId   String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
 
+  proje Proje?        @relation(fields: [projeId], references: [id])
+  asama ProjeAsamasi? @relation(fields: [asamaId], references: [id])
+
+  @@index([projeId, klasor, sonSurum])
   @@index([varlik, varlikId])
   @@map("dosyalar")
 }
@@ -397,7 +460,7 @@ model Proje {
   updatedAt      DateTime    @updatedAt
   deletedAt      DateTime?
 
-  isveren               Cari?                @relation("ProjeIsveren", fields: [isverenCariId], references: [id])
+  isveren               Cari?                 @relation("ProjeIsveren", fields: [isverenCariId], references: [id])
   uyeler                ProjeUyesi[]
   kesifler              Kesif[]
   depolar               Depo[]
@@ -413,6 +476,10 @@ model Proje {
   aktiviteler           Aktivite[]
   maliyetHareketleri    MaliyetHareketi[]
   onayRotalari          OnayRotasi[]
+  teklifler             ProjeTeklifi[]
+  dolayliPlanlar        DolayliMaliyetPlani[]
+  asamalar              ProjeAsamasi[]
+  dosyalar              Dosya[]
 
   @@map("projeler")
 }
@@ -522,18 +589,20 @@ model Kesif {
 
 /// Rev-0, Rev-1, Rev-2 ... Bir keşifte yalnızca bir revizyon "gecerliButce" olur.
 model KesifRevizyonu {
-  id              String      @id @default(uuid()) @db.Uuid
-  kesifId         String      @db.Uuid
+  id              String         @id @default(uuid()) @db.Uuid
+  kesifId         String         @db.Uuid
   revizyonNo      Int
   aciklama        String?
-  durum           BelgeDurumu @default(TASLAK)
-  gecerliButce    Boolean     @default(false)
+  durum           BelgeDurumu    @default(TASLAK)
+  asama           MaliyetAsamasi @default(TEKLIF)
+  gecerliButce    Boolean        @default(false)
   onaylanmaTarihi DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  kesif    Kesif         @relation(fields: [kesifId], references: [id], onDelete: Cascade)
-  kalemler KesifKalemi[]
+  kesif         Kesif                   @relation(fields: [kesifId], references: [id], onDelete: Cascade)
+  kalemler      KesifKalemi[]
+  teklifBaglari ProjeTeklifiRevizyonu[]
 
   @@unique([kesifId, revizyonNo])
   @@map("kesif_revizyonlari")
@@ -1526,4 +1595,152 @@ model WebhookTeslimati {
 
   @@index([durum, sonrakiDeneme])
   @@map("webhook_teslimatlari")
+}
+
+// =============================================================================
+//  MODÜL 1B — TEKLİF, DOLAYLI MALİYETLER, PROJE YAŞAM DÖNGÜSÜ (Faz 2)
+//  Akış (müşteri süreç haritası):
+//   Teklif kaydı → Maliyetlendirme (doğrudan: keşif, dolaylı: plan) → Firma kârı
+//   → Teklif → [Fiyat revizyonu ↺ | Reddedildi → İptal | Onaylandı]
+//   → Maliyetlendirme güncellemesi (UYGULAMA revizyonları) → Sözleşme süreci
+//   → İnşaat süreci → Kapanış
+// =============================================================================
+
+/// Dolaylı maliyet planı (revizyonlu). Aşaması TEKLIF veya UYGULAMA.
+model DolayliMaliyetPlani {
+  id           String         @id @default(uuid()) @db.Uuid
+  projeId      String         @db.Uuid
+  revizyonNo   Int
+  asama        MaliyetAsamasi @default(TEKLIF)
+  aciklama     String?
+  sureAy       Decimal        @db.Decimal(6, 2) // AYLIK kalemlerde varsayılan süre
+  gecerliButce Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  proje     Proje                  @relation(fields: [projeId], references: [id], onDelete: Cascade)
+  kalemler  DolayliMaliyetKalemi[]
+  teklifler ProjeTeklifi[]
+
+  @@unique([projeId, revizyonNo])
+  @@map("dolayli_maliyet_planlari")
+}
+
+model DolayliMaliyetKalemi {
+  id         String           @id @default(uuid()) @db.Uuid
+  planId     String           @db.Uuid
+  siraNo     Int
+  kategori   DolayliKategori
+  tanim      String
+  hesapTipi  DolayliHesapTipi
+  aylikTutar Decimal?         @db.Decimal(18, 2)
+  ayAdedi    Decimal?         @db.Decimal(6, 2) // boşsa planın süresi
+  oran       Decimal?         @db.Decimal(7, 4) // ORAN tipinde doğrudan maliyetin %'si
+  tutar      Decimal?         @db.Decimal(18, 2) // GOTURU tipinde girilen tutar
+  aciklama   String?
+
+  plan DolayliMaliyetPlani @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@map("dolayli_maliyet_kalemleri")
+}
+
+/// İşverene verilen teklif. teklifNo aynı proje içinde 1, 2, 3 … (her fiyat revizyonu yeni no).
+/// Teklif bedeli = (Doğrudan + Dolaylı + Risk) × (1 + Kâr%) − İndirim
+model ProjeTeklifi {
+  id                  String       @id @default(uuid()) @db.Uuid
+  projeId             String       @db.Uuid
+  teklifNo            Int
+  tarih               DateTime     @db.Date
+  gecerlilikTarihi    DateTime?    @db.Date
+  dolayliPlanId       String?      @db.Uuid
+  riskOrani           Decimal      @default(0) @db.Decimal(5, 2) // beklenmeyen giderler % (doğrudan maliyet üzerinden)
+  karOrani            Decimal      @db.Decimal(5, 2)
+  indirimTutari       Decimal      @default(0) @db.Decimal(18, 2)
+  kdvOrani            Decimal      @db.Decimal(5, 2)
+  paraBirimi          ParaBirimi   @default(TRY)
+  // Hesap anındaki dondurulmuş değerler
+  dogrudanMaliyet     Decimal      @db.Decimal(18, 2)
+  dolayliMaliyet      Decimal      @db.Decimal(18, 2)
+  riskTutari          Decimal      @db.Decimal(18, 2)
+  karTutari           Decimal      @db.Decimal(18, 2)
+  teklifBedeli        Decimal      @db.Decimal(18, 2) // KDV hariç
+  kdvTutari           Decimal      @db.Decimal(18, 2)
+  durum               TeklifDurumu @default(TASLAK)
+  gonderimTarihi      DateTime?    @db.Date
+  sonucTarihi         DateTime?    @db.Date
+  isverenGeriBildirim String? // red nedeni / revizyon talebi
+  oncekiTeklifId      String?      @unique @db.Uuid
+  aciklama            String?
+  hazirlayanId        String?      @db.Uuid
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  proje         Proje                   @relation(fields: [projeId], references: [id], onDelete: Cascade)
+  dolayliPlan   DolayliMaliyetPlani?    @relation(fields: [dolayliPlanId], references: [id])
+  oncekiTeklif  ProjeTeklifi?           @relation("TeklifRevizyonu", fields: [oncekiTeklifId], references: [id])
+  sonrakiTeklif ProjeTeklifi?           @relation("TeklifRevizyonu")
+  revizyonlar   ProjeTeklifiRevizyonu[]
+  kalemler      ProjeTeklifKalemi[]
+
+  @@unique([projeId, teklifNo])
+  @@map("proje_teklifleri")
+}
+
+/// Teklife dahil edilen keşif revizyonları (projede birden fazla keşif olabilir)
+model ProjeTeklifiRevizyonu {
+  teklifId   String @db.Uuid
+  revizyonId String @db.Uuid
+
+  teklif   ProjeTeklifi   @relation(fields: [teklifId], references: [id], onDelete: Cascade)
+  revizyon KesifRevizyonu @relation(fields: [revizyonId], references: [id])
+
+  @@id([teklifId, revizyonId])
+  @@map("proje_teklifi_revizyonlari")
+}
+
+/// Teklif cetveli (işverene giden birim fiyatlar) — gönderildiği anki hali saklanır
+model ProjeTeklifKalemi {
+  id                String  @id @default(uuid()) @db.Uuid
+  teklifId          String  @db.Uuid
+  kesifKalemiId     String? @db.Uuid
+  siraNo            Int
+  numara            String // keşif ağacındaki numara (1.2.3)
+  grup              Boolean @default(false)
+  derinlik          Int     @default(0)
+  pozNo             String?
+  tanim             String
+  birim             Birim
+  miktar            Decimal @db.Decimal(18, 3)
+  maliyetBirimFiyat Decimal @db.Decimal(18, 2)
+  teklifBirimFiyat  Decimal @db.Decimal(18, 2)
+  tutar             Decimal @db.Decimal(18, 2) // grup satırında alt toplam
+
+  teklif ProjeTeklifi @relation(fields: [teklifId], references: [id], onDelete: Cascade)
+
+  @@index([teklifId, siraNo])
+  @@map("proje_teklif_kalemleri")
+}
+
+/// Proje yaşam döngüsü kilometre taşları (yer teslimi, SGK, ruhsat, geçici/kesin kabul …)
+model ProjeAsamasi {
+  id               String      @id @default(uuid()) @db.Uuid
+  projeId          String      @db.Uuid
+  grup             AsamaGrubu
+  kod              String? // şablon kodu (YER_TESLIMI …); kullanıcı eklediyse null
+  ad               String
+  siraNo           Int
+  durum            AsamaDurumu @default(BEKLIYOR)
+  planlananTarih   DateTime?   @db.Date
+  gerceklesenTarih DateTime?   @db.Date
+  sorumluId        String?     @db.Uuid
+  aciklama         String?
+  updatedAt        DateTime    @updatedAt
+
+  proje    Proje   @relation(fields: [projeId], references: [id], onDelete: Cascade)
+  sorumlu  User?   @relation(fields: [sorumluId], references: [id])
+  dosyalar Dosya[]
+
+  @@unique([projeId, kod])
+  @@index([projeId, grup, siraNo])
+  @@map("proje_asamalari")
 }

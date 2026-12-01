@@ -7,10 +7,11 @@ Mimari ve yol haritası: [`docs/MIMARI.md`](docs/MIMARI.md)
 | Faz | Kapsam | Durum |
 |---|---|---|
 | 1 | Altyapı, lisans (10 kullanıcı / 5 oturum), roller, proje, cari, poz kütüphanesi, keşif ve revizyonlar | ✅ Tamamlandı |
-| 2 | Saha: puantaj, beton, demir, bims, imalat, çevrimdışı senkron | ⏳ Sıradaki |
-| 3 | Günlük rapor, Word ve formüllü Excel çıktısı | — |
-| 4 | Satın alma, depo, sözleşme, yeşil defter, hakediş | — |
-| 5 | İş programı, EAC, onay rotaları, dashboard, muhasebe API | — |
+| 2 | Planlama: teklif, dolaylı maliyet, kâr, fiyat revizyonu, proje aşamaları, dokümanlar, teklif Excel | ✅ Tamamlandı |
+| 3 | Saha (puantaj, beton, demir, bims, çevrimdışı) + İK + günlük rapor | ⏳ Sıradaki |
+| 4 | İhaleler, satın alma, depo, sözleşme, yeşil defter, hakediş | — |
+| 5 | Ön muhasebe ve finans, nakit akışı, gelir-gider kontrolü | — |
+| 6 | Onay akışları, mobil onay, bildirimler, dashboard, raporlar, API | — |
 
 ## Geliştirme ortamı
 ```bash
@@ -29,7 +30,8 @@ npm run dev                       # http://localhost:3000  ·  admin@firma.local
 npm test          # birim testleri (para/KDV, lisans imzası, poz, keşif ağacı)
 npm run typecheck
 ```
-Uçtan uca test için `tests/e2e/faz1.e2e.js` dosyasının başındaki açıklamaya bakın.
+Uçtan uca testler: `tests/e2e/faz1.e2e.js` ve `tests/e2e/faz2.e2e.js` (kullanım dosya başında).
+Dokümanlar varsayılan olarak `./depo` klasörüne yazılır (`DOSYA_DIZINI` ile değiştirilebilir; Docker'da kalıcı volume).
 
 ## Müşteriye kurulum (Docker)
 ```bash

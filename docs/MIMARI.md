@@ -1,6 +1,8 @@
-# İnşaat ERP — Mimari Plan (v1)
+# İnşaat ERP — Mimari Plan (v2)
 
-> Durum: **Onay bekliyor**. Onaylandıktan sonra Faz 1 ve Faz 2 kodlamasına geçilecek.
+> **v2 (Aralık 2026):** Müşterinin iş süreci haritası (teklif kaydından proje kapanışına) ve
+> daha önceki tedarikçiye gönderdikleri modül listesi doğrultusunda faz planı revize edildi.
+> Faz 1 ✅ · Faz 2 ✅ (Planlama: teklif, dolaylı maliyet, aşamalar, dokümanlar)
 > Veritabanı şeması: [`prisma/schema.prisma`](../prisma/schema.prisma). Şema doğrulandı ve PostgreSQL 16'da 58 tablo ile test edildi.
 
 ---
@@ -286,6 +288,43 @@ Kullanıcı yalnızca **üye olduğu projeleri** görür.
 
 ---
 
+## 5.5 Müşteri Süreç Haritası ve Modül Eşleşmesi (v2)
+
+**Süreç haritası → sistemdeki karşılığı**
+
+| Süreç adımı | Sistemde |
+|---|---|
+| Teklif kaydı | Proje (durum: Teklif Aşamasında) |
+| Maliyetlendirme: doğrudan maliyet (taşeron, satın alma) | Keşif revizyonu (aşama: Teklif maliyeti), poz bileşenleri |
+| Maliyetlendirme: dolaylı maliyetler | Dolaylı maliyet planı (aylık × süre / götürü / oran) |
+| Firma kârı eklenmesi → Teklif | Proje teklifi: risk %, kâr %, indirim → birim fiyat cetveli + Excel |
+| Fiyat revizyonu ↺ | "Fiyat revizyonu istendi" → yeni teklif no, önceki tekliften zincirli |
+| Reddedildi → İptal edilen projeler | Red → proje durumu İptal (iptal sekmesi) |
+| Onaylandı → Maliyetlendirme güncellemesi | Kabul → keşif ve dolaylı plan "Uygulama bütçesi" revizyonlarına kopyalanır |
+| Sözleşme süreci (ihaleler, sözleşme, yer teslimi, SGK) | Proje aşamaları (Sözleşme Süreci grubu) |
+| İnşaat başlaması | Yer teslimi / inşaat başlangıcı tamamlanınca proje → Devam Ediyor |
+| İnşaat süreci (resmi onaylar, kesin hesap, geçici/kesin kabul, SGK kapanış) | Proje aşamaları (İnşaat Süreci grubu) + Faz 4 hakediş |
+| Yönetim raporlaması → Proje kapanışı | Proje aşamaları (Kapanış) → proje Tamamlandı |
+| Projeler içinde doküman yükleme/depolama/indirme | Dokümanlar: klasör, sürüm, aşamaya bağlama |
+| Geçmiş proje fiyatları | Faz 6: kapanan projelerin gerçekleşen birim maliyetleri → poz kütüphanesi |
+| Gelir/gider kontrolü (firmaya/işverene kesilen faturalar ve ödemeleri) | Faz 5: alış/satış faturası, ödeme, tahsilat |
+
+**Modül listesi → faz**
+
+| Modül | Faz |
+|---|---|
+| Yetki ve Denetim Mekanizmaları | ✅ 1 |
+| Planlama Yönetimi | ✅ 2 (iş programı ve nakit akışı: 5) |
+| İ.K. Yönetimi | 3 |
+| Satınalma Yönetimi, Depo Yönetimi | 4 |
+| Sözleşme ve Hakediş Yönetimi | 4 |
+| Ön Muhasebe Yönetimi, Finans Yönetimi | 5 |
+| İş Akışları (Onay), Mobil Onay, Elektronik Bildirimler | 6 |
+| Yönetici Bilgi Panosu, Yönetimsel Raporlar, Bilgi Setleri | 6 |
+| Bilgi Kütüphanesi | ✅ 2 (proje dokümanları), 6 (şirket geneli şablon/mevzuat) |
+
+Lisans dosyasındaki `moduller` alanı ile modüller ayrı ayrı satılabilir.
+
 ## 6. Faz 1: Altyapı, Lisans/Yetki, Proje, Keşif ve Poz
 
 | # | Teslimat | Kabul kriteri |
@@ -304,7 +343,23 @@ Kullanıcı yalnızca **üye olduğu projeleri** görür.
 | 1.12 | Bütçe özeti: bileşen bazında (Malzeme/İşçilik/Taşeron/Makine) toplamlar | |
 | 1.13 | Audit log altyapısı | Her değişiklik önceki ve sonraki değerleriyle loglanır |
 
-## 7. Faz 2: Saha Operasyonları Çekirdeği
+## 6.5 Faz 2 (v2): Planlama ✅
+
+| # | Teslimat | Durum |
+|---|---|---|
+| 2.1 | Dolaylı maliyet planı (revizyonlu; aylık × süre, götürü, doğrudan maliyetin %'si; kategori dağılımı) | ✅ |
+| 2.2 | Teklif: doğrudan + dolaylı + risk + kâr − indirim; birim fiyatlara katsayı ile dağıtım; yuvarlama farkı şeffaf | ✅ |
+| 2.3 | Teklif Excel: işveren kopyası (formüllü cetvel, maliyet yok) + iç maliyet analizi | ✅ |
+| 2.4 | Teklif döngüsü: gönderildi → kabul / fiyat revizyonu / red; gönderilen teklifin dayanağı (plan) kilitlenir | ✅ |
+| 2.5 | Kabul → uygulama bütçesi revizyonları + proje aşamaları; red → iptal arşivi | ✅ |
+| 2.6 | Proje aşamaları (15 standart + özel), sorumlu, plan/gerçekleşen tarih, otomatik proje durum geçişi | ✅ |
+| 2.7 | Dokümanlar: klasör, çoklu yükleme, sürüm, aşamaya bağlama, yetkili indirme | ✅ |
+| 2.8 | Proje listesi: Devam eden / Teklif aşamasında / Tamamlanan / İptal sekmeleri | ✅ |
+| 2.9 | İK rolü, yeni yetkiler ve sürüm yetki yükseltmesi (seed) | ✅ |
+
+## 7. Faz 3 (v2): Saha Operasyonları + İK Çekirdeği
+
+> v1'deki "Faz 2: Saha" kapsamı aynen Faz 3'e taşındı; buna İK (özlük, SGK giriş/çıkış, İSG belge süreleri) eklenecek.
 
 | # | Teslimat | Kabul kriteri |
 |---|---|---|
@@ -324,7 +379,8 @@ Kullanıcı yalnızca **üye olduğu projeleri** görür.
 
 ---
 
-## 8. Sonraki Fazlar (özet)
-- **Faz 3:** Günlük faaliyet raporu ekranı, antetli Word çıktısı, çok sayfalı formüllü Excel çıktısı.
-- **Faz 4:** Satın alma (talep, teklif karşılaştırma, sipariş, irsaliye), depo/stok, sözleşme, zeyilname, avans, yeşil defter, hakediş.
-- **Faz 5:** İş programı (MSP/P6 CSV-XML aktarımı), EAC, onay rotaları, dashboard, REST API v1, webhook, Logo/Mikro/Netsis aktarım formatları.
+## 8. Sonraki Fazlar (v2)
+- **Faz 3:** Saha (puantaj, beton, demir, bims, imalat, çevrimdışı) + İK + günlük faaliyet raporu (Word).
+- **Faz 4:** Malzeme ve taşeron ihaleleri (teklif karşılaştırma), sipariş, irsaliye, depo/stok, sözleşme (şablon, muhasebe/İK incelemesi), zeyilname, avans, yeşil defter, ataşman, hakediş, kesin hesap.
+- **Faz 5:** Ön muhasebe ve finans: alış/satış faturası, ödeme, tahsilat, kasa/banka, çek/senet, teminat mektupları, iş programı, nakit akışı (plan/revizyon/takip), gelir-gider kontrolü.
+- **Faz 6:** Onay rotaları + mobil onay, e-posta/anlık bildirimler, yönetici panosu, üst yönetim raporu, bilgi setleri, formüllü çok sayfalı Excel, geçmiş proje fiyatları, REST API/Webhook, Logo/Mikro/Netsis aktarımı.

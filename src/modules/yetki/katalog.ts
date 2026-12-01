@@ -24,6 +24,20 @@ export const YETKILER = {
   "kesif:yonet": "Keşif / revizyon / kalem düzenle",
   "kesif:onayla": "Keşif revizyonunu onayla ve geçerli bütçe yap",
 
+  // Teklif & maliyetlendirme (Faz 2)
+  "teklif:goruntule": "Teklifleri ve dolaylı maliyetleri görüntüle",
+  "teklif:yonet": "Teklif hazırla, dolaylı maliyet planı düzenle",
+  "teklif:sonuclandir": "Teklifi gönderildi / kabul / red olarak işaretle",
+
+  // Proje yaşam döngüsü ve dokümanlar
+  "asama:yonet": "Proje aşamalarını güncelle (yer teslimi, SGK, kabul ...)",
+  "dokuman:goruntule": "Proje dokümanlarını görüntüle ve indir",
+  "dokuman:yonet": "Doküman yükle ve sil",
+
+  // İK (Faz 3)
+  "ik:yonet": "Personel özlük, SGK ve İSG takibi",
+  "sozlesme:incele": "Sözleşme taslaklarını incele ve görüş ver",
+
   // Fiyat görünürlüğü (saha mühendisi varsayılan olarak göremez)
   "fiyat:goruntule": "Birim fiyat ve tutarları görüntüle",
 
@@ -52,7 +66,8 @@ export type SistemRolKodu =
   | "SANTIYE_SEFI"
   | "SAHA_MUHENDISI"
   | "SATIN_ALMA"
-  | "MUHASEBE";
+  | "MUHASEBE"
+  | "IK";
 
 export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki[] }> = {
   ADMIN: { ad: "Yönetici (Admin)", yetkiler: TUM_YETKILER },
@@ -64,6 +79,7 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
       "fiyat:goruntule", "personel:yonet", "saha:giris", "saha:kilitli-duzenle", "saha:sil",
       "gunluk-rapor:yonet", "satinalma:talep", "satinalma:yonet", "depo:yonet",
       "hakedis:hazirla", "hakedis:onayla", "audit:goruntule",
+      "teklif:goruntule", "teklif:yonet", "teklif:sonuclandir", "asama:yonet", "dokuman:goruntule", "dokuman:yonet", "sozlesme:incele",
     ],
   },
   SANTIYE_SEFI: {
@@ -72,20 +88,21 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
       "proje:goruntule", "cari:goruntule", "poz:goruntule", "kesif:goruntule",
       "fiyat:goruntule", "personel:yonet", "saha:giris", "saha:kilitli-duzenle", "saha:sil",
       "gunluk-rapor:yonet", "satinalma:talep", "depo:yonet", "hakedis:hazirla",
+      "asama:yonet", "dokuman:goruntule", "dokuman:yonet",
     ],
   },
   SAHA_MUHENDISI: {
     ad: "Saha Mühendisi",
     yetkiler: [
       "proje:goruntule", "cari:goruntule", "poz:goruntule", "kesif:goruntule",
-      "saha:giris", "gunluk-rapor:yonet", "satinalma:talep",
+      "saha:giris", "gunluk-rapor:yonet", "satinalma:talep", "dokuman:goruntule",
     ],
   },
   SATIN_ALMA: {
     ad: "Satın Alma Uzmanı",
     yetkiler: [
       "proje:goruntule", "cari:goruntule", "cari:yonet", "poz:goruntule",
-      "fiyat:goruntule", "satinalma:talep", "satinalma:yonet", "depo:yonet",
+      "fiyat:goruntule", "satinalma:talep", "satinalma:yonet", "depo:yonet", "dokuman:goruntule",
     ],
   },
   MUHASEBE: {
@@ -93,6 +110,19 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
     yetkiler: [
       "proje:goruntule", "cari:goruntule", "cari:yonet", "poz:goruntule", "kesif:goruntule",
       "fiyat:goruntule", "hakedis:hazirla", "muhasebe:aktar", "audit:goruntule",
+      "teklif:goruntule", "dokuman:goruntule", "dokuman:yonet", "sozlesme:incele",
     ],
   },
+  IK: {
+    ad: "İnsan Kaynakları",
+    yetkiler: ["proje:goruntule", "personel:yonet", "ik:yonet", "sozlesme:incele", "dokuman:goruntule", "dokuman:yonet", "asama:yonet"],
+  },
+};
+
+/**
+ * Bir sürümde eklenen yetkiler: seed çalışınca mevcut sistem rollerine (varsayılanlarında
+ * varsa) eklenir. Müşterinin rolden kaldırdığı ESKİ yetkiler geri eklenmez.
+ */
+export const SURUM_YETKI_EKLERI: Record<string, Yetki[]> = {
+  "faz2": ["teklif:goruntule", "teklif:yonet", "teklif:sonuclandir", "asama:yonet", "dokuman:goruntule", "dokuman:yonet", "ik:yonet", "sozlesme:incele"],
 };

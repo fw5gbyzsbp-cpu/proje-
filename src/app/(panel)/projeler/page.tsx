@@ -9,9 +9,19 @@ import { Acilir, BosDurum, Kart, Rozet, SayfaBasligi, Tablo, butonSinifi } from 
 
 export const metadata = { title: "Projeler" };
 
-export default async function ProjelerSayfasi() {
+const SEKMELER = [
+  { kod: "devam", ad: "Devam Eden", durumlar: ["SOZLESME_ASAMASI", "DEVAM_EDIYOR", "DURDURULDU"] },
+  { kod: "teklif", ad: "Teklif Aşamasında", durumlar: ["TEKLIF"] },
+  { kod: "tamamlanan", ad: "Tamamlanan", durumlar: ["TAMAMLANDI"] },
+  { kod: "iptal", ad: "İptal Edilen", durumlar: ["IPTAL"] },
+] as const;
+
+export default async function ProjelerSayfasi({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
+  const { sekme } = await searchParams;
   const u = await sayfaYetkisi("proje:goruntule");
-  const projeler = await erisilebilirProjeler(u);
+  const tumu = await erisilebilirProjeler(u);
+  const aktifSekme = SEKMELER.find((x) => x.kod === sekme) ?? SEKMELER[0];
+  const projeler = tumu.filter((p) => (aktifSekme.durumlar as readonly string[]).includes(p.durum));
   const yonetebilir = yetkiVar(u, "proje:yonet");
   const isverenler = yonetebilir ? await prisma.cari.findMany({ where: { tipler: { has: "ISVEREN" }, deletedAt: null }, select: { id: true, unvan: true }, orderBy: { unvan: "asc" } }) : [];
 
@@ -25,6 +35,16 @@ export default async function ProjelerSayfasi() {
           </Acilir>
         </Kart>
       )}
+      <div className="mb-3 flex flex-wrap gap-2">
+        {SEKMELER.map((x) => {
+          const adet = tumu.filter((p) => (x.durumlar as readonly string[]).includes(p.durum)).length;
+          return (
+            <Link key={x.kod} href={`/projeler?sekme=${x.kod}`} className={`rounded-lg px-3 py-2 text-sm ring-1 ${x.kod === aktifSekme.kod ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200 hover:ring-slate-400"}`}>
+              {x.ad} <span className="ml-1 opacity-70">{adet}</span>
+            </Link>
+          );
+        })}
+      </div>
       <Kart govdeSinifi="p-0 sm:p-0">
         {projeler.length === 0 ? (
           <div className="p-4"><BosDurum baslik="Proje yok" /></div>

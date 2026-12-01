@@ -10,7 +10,7 @@ import { agacKur, agaciDuzlestir, revizyonKarsilastir, toplamBilesen } from "@/m
 import { EylemFormu, GonderButonu } from "@/components/form";
 import { Alan, BosDurum, ButonLink, Girdi, Kart, Onay, Rozet, SayfaBasligi, SayiGirdi, Secim, Tablo, Uyari, clsx } from "@/components/ui";
 import { BIRIM_ETIKET, BIRIMLER } from "@/lib/birim";
-import { BELGE_DURUM, tarihTR } from "@/lib/etiket";
+import { BELGE_DURUM, MALIYET_ASAMASI, tarihTR } from "@/lib/etiket";
 import { formatMiktar, formatPara } from "@/lib/para";
 
 type Arama = { rev?: string; duzenle?: string; karsilastir?: string };
@@ -62,7 +62,7 @@ export default async function KesifDetay({ params, searchParams }: { params: Pro
         {kesif.revizyonlar.map((r) => (
           <Link key={r.id} href={`${base}?rev=${r.id}`}
             className={clsx("inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1", r.id === rev.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-200 hover:ring-slate-400")}>
-            Rev-{r.revizyonNo}
+            Rev-{r.revizyonNo}{r.asama === "UYGULAMA" && <span className="text-[10px] opacity-70">UYG</span>}
             {r.gecerliButce && <CheckCircle2 className="size-4 text-emerald-500" aria-label="Geçerli bütçe" />}
           </Link>
         ))}
@@ -70,6 +70,7 @@ export default async function KesifDetay({ params, searchParams }: { params: Pro
 
       <Kart className="mb-5" govdeSinifi="flex flex-wrap items-center gap-3">
         <Rozet renk={BELGE_DURUM[rev.durum].renk}>{BELGE_DURUM[rev.durum].ad}</Rozet>
+        <Rozet renk={MALIYET_ASAMASI[rev.asama].renk}>{MALIYET_ASAMASI[rev.asama].ad}</Rozet>
         {rev.gecerliButce && <Rozet renk="yesil">Geçerli bütçe</Rozet>}
         <span className="text-sm text-slate-600">{rev.aciklama ?? "—"} · {tarihTR(rev.createdAt)}{rev.onaylanmaTarihi && ` · onay ${tarihTR(rev.onaylanmaTarihi)}`}</span>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -83,6 +84,9 @@ export default async function KesifDetay({ params, searchParams }: { params: Pro
             <EylemFormu eylem={revizyonOlustur} className="flex gap-2">
               <input type="hidden" name="kaynakRevizyonId" value={rev.id} />
               <Girdi name="aciklama" placeholder="Revizyon notu" className="!min-h-8 w-40 !py-1 text-xs" />
+              <Secim name="asama" defaultValue={rev.asama} className="!min-h-8 w-36 !py-1 text-xs" aria-label="Maliyet aşaması">
+                <option value="TEKLIF">Teklif maliyeti</option><option value="UYGULAMA">Uygulama bütçesi</option>
+              </Secim>
               <GonderButonu tur="ikincil" kucuk><Copy className="size-3.5" /> Bu revizyondan yeni revizyon</GonderButonu>
             </EylemFormu>
           )}

@@ -5,7 +5,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
-import { SISTEM_ROLLERI } from "../src/modules/yetki/katalog";
+import { SISTEM_ROLLERI, SURUM_YETKI_EKLERI } from "../src/modules/yetki/katalog";
 
 const prisma = new PrismaClient();
 const DEMO = process.argv.includes("--demo");
@@ -19,6 +19,19 @@ async function main() {
       update: kod === "ADMIN" ? { yetkiler: r.yetkiler } : {},
     });
   }
+  // Yeni sürüm yetkilerini mevcut sistem rollerine bir kez ekle
+  const ayarlar = await prisma.sirketAyarlari.findUnique({ where: { id: 1 } });
+  const uygulanan = new Set(ayarlar?.uygulananYetkiSurumleri ?? []);
+  for (const [surum, yetkiler] of Object.entries(SURUM_YETKI_EKLERI)) {
+    if (uygulanan.has(surum)) continue;
+    for (const [kod, r] of Object.entries(SISTEM_ROLLERI)) {
+      const rol = await prisma.role.findUnique({ where: { kod } });
+      const eklenecek = yetkiler.filter((y) => r.yetkiler.includes(y) && !rol?.yetkiler.includes(y));
+      if (rol && eklenecek.length) await prisma.role.update({ where: { kod }, data: { yetkiler: [...rol.yetkiler, ...eklenecek] } });
+    }
+    uygulanan.add(surum);
+  }
+
   const admin = await prisma.role.findUniqueOrThrow({ where: { kod: "ADMIN" } });
 
   const eposta = (process.env.ADMIN_EPOSTA ?? "admin@firma.local").toLowerCase();
@@ -29,7 +42,11 @@ async function main() {
     console.log(`✔ Admin oluşturuldu: ${eposta} / ${sifre}  (ilk girişte şifreyi değiştirin)`);
   }
 
-  await prisma.sirketAyarlari.upsert({ where: { id: 1 }, create: { id: 1, unvan: process.env.SIRKET_UNVANI ?? "Firma Adı İnşaat A.Ş." }, update: {} });
+  await prisma.sirketAyarlari.upsert({
+    where: { id: 1 },
+    create: { id: 1, unvan: process.env.SIRKET_UNVANI ?? "Firma Adı İnşaat A.Ş.", uygulananYetkiSurumleri: [...uygulanan] },
+    update: { uygulananYetkiSurumleri: [...uygulanan] },
+  });
 
   for (const ad of ["Kalıpçı", "Demirci", "Duvarcı", "Sıvacı", "Düz İşçi", "Formen", "Operatör", "Elektrikçi", "Tesisatçı", "Boyacı", "Seramikçi", "İskeleci", "Kaynakçı", "Şoför"]) {
     await prisma.meslek.upsert({ where: { ad }, create: { ad, varsayilanBilesen: ad === "Operatör" ? "MAKINE" : "ISCILIK" }, update: {} });
@@ -39,7 +56,10 @@ async function main() {
 }
 
 async function demo() {
-  if (await prisma.proje.findUnique({ where: { kod: "DEMO-01" } })) return console.log("• Demo veri zaten var.");
+  if (await prisma.proje.findUnique({ where: { kod: "DEMO-01" } })) {
+    await demoTeklif();
+    return console.log("• Demo veri zaten var.");
+  }
   const [isveren, beton, demir, taseron] = await Promise.all([
     prisma.cari.create({ data: { kod: "120.01.001", unvan: "Örnek Yapı Kooperatifi", tipler: ["ISVEREN"], vergiNo: "1234567890" } }),
     prisma.cari.create({ data: { kod: "320.01.001", unvan: "Akdeniz Hazır Beton Ltd.", tipler: ["TEDARIKCI"] } }),
@@ -96,6 +116,48 @@ async function demo() {
   await kalem(duvar.id, 3, "15.275.1101", 11500);
   await prisma.kesifRevizyonu.update({ where: { id: rev.id }, data: { durum: "ONAYLANDI", gecerliButce: true, onaylanmaTarihi: new Date() } });
   console.log("✔ Demo proje, cariler, poz kütüphanesi ve onaylı keşif (Rev-0) oluşturuldu.");
+  await demoTeklif();
+}
+
+/** Teklif aşamasındaki ikinci demo proje: keşif (teklif maliyeti) + dolaylı maliyet planı */
+async function demoTeklif() {
+  if (await prisma.proje.findUnique({ where: { kod: "DEMO-02" } })) return;
+  const isveren = await prisma.cari.findFirstOrThrow({ where: { tipler: { has: "ISVEREN" } } });
+  const kut = await prisma.pozKutuphanesi.findFirstOrThrow({ orderBy: { ad: "asc" } });
+  const poz = async (pozNo: string) => prisma.poz.findFirstOrThrow({ where: { kutuphaneId: kut.id, pozNo } });
+  const proje = await prisma.proje.create({
+    data: { kod: "DEMO-02", ad: "Demo Okul Binası (Teklif)", durum: "TEKLIF", isverenCariId: isveren.id, il: "Ankara", ilce: "Çankaya", planlananBitis: new Date("2028-06-30") },
+  });
+  const kesif = await prisma.kesif.create({ data: { projeId: proje.id, ad: "Teklif Keşfi" } });
+  const rev = await prisma.kesifRevizyonu.create({ data: { kesifId: kesif.id, revizyonNo: 0, asama: "TEKLIF", aciklama: "İhale dosyası metrajı" } });
+  const grup = await prisma.kesifKalemi.create({ data: { revizyonId: rev.id, siraNo: 1, grup: true, tanim: "Kaba İnşaat", birim: "GOTURU", miktar: 0, birimFiyat: 0, tutar: 0 } });
+  let sira = 1;
+  for (const [pozNo, miktar] of [["FRM-HAFR", 2600], ["15.180.1003", 6400], ["15.150.1005", 1450], ["15.160.1003", 55], ["15.160.1004", 120], ["FRM-BIMS-19", 2300]] as const) {
+    const p = await poz(pozNo);
+    await prisma.kesifKalemi.create({
+      data: {
+        revizyonId: rev.id, parentId: grup.id, siraNo: sira++, pozId: p.id, pozNo, tanim: p.tanim, birim: p.birim, miktar,
+        malzemeBirimFiyat: p.malzemeFiyat, iscilikBirimFiyat: p.iscilikFiyat, taseronBirimFiyat: p.taseronFiyat, makineBirimFiyat: p.makineFiyat,
+        birimFiyat: p.birimFiyat, tutar: p.birimFiyat.mul(miktar).toDecimalPlaces(2),
+      },
+    });
+  }
+  await prisma.dolayliMaliyetPlani.create({
+    data: {
+      projeId: proje.id, revizyonNo: 0, asama: "TEKLIF", sureAy: 16, aciklama: "Teklif için şantiye giderleri",
+      kalemler: {
+        create: [
+          { siraNo: 1, kategori: "SANTIYE_PERSONELI", tanim: "Şantiye şefi (SGK dahil)", hesapTipi: "AYLIK", aylikTutar: 95000 },
+          { siraNo: 2, kategori: "SANTIYE_PERSONELI", tanim: "Saha mühendisi (SGK dahil)", hesapTipi: "AYLIK", aylikTutar: 70000 },
+          { siraNo: 3, kategori: "SANTIYE_KURULUM", tanim: "Konteyner, çit, yemekhane kurulumu", hesapTipi: "GOTURU", tutar: 450000 },
+          { siraNo: 4, kategori: "ENERJI_SU_ILETISIM", tanim: "Şantiye elektrik ve su", hesapTipi: "AYLIK", aylikTutar: 18000 },
+          { siraNo: 5, kategori: "TEMINAT_FINANSMAN", tanim: "Kesin teminat mektubu komisyonu", hesapTipi: "ORAN", oran: 0.6 },
+          { siraNo: 6, kategori: "SIGORTA", tanim: "İnşaat all-risk sigortası", hesapTipi: "ORAN", oran: 0.25 },
+        ],
+      },
+    },
+  });
+  console.log("✔ Teklif aşamasında demo proje (DEMO-02) oluşturuldu.");
 }
 
 main().finally(() => prisma.$disconnect());

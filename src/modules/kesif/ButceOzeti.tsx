@@ -9,7 +9,7 @@ export function ButceOzetiTablosu({ ozet }: { ozet: Awaited<ReturnType<typeof pr
     { ad: "Taşeron", butce: ozet.butce.taseron, gercek: ozet.gercek.taseron },
     { ad: "Makine-Ekipman", butce: ozet.butce.makine, gercek: ozet.gercek.makine },
     ...(ozet.butce.kirilimsiz.isZero() ? [] : [{ ad: "Kırılımsız kalemler", butce: ozet.butce.kirilimsiz, gercek: d(0) }]),
-    ...(ozet.gercek.genelGider.isZero() ? [] : [{ ad: "Genel gider", butce: d(0), gercek: ozet.gercek.genelGider }]),
+    { ad: `Dolaylı maliyetler${ozet.dolayliPlanNo !== null ? ` (Plan-${ozet.dolayliPlanNo})` : ""}`, butce: ozet.dolayli, gercek: ozet.gercek.genelGider },
   ];
   return (
     <Tablo>
@@ -33,10 +33,10 @@ export function ButceOzetiTablosu({ ozet }: { ozet: Awaited<ReturnType<typeof pr
       <tfoot className="rakam">
         <tr>
           <td>Toplam</td>
-          <td className="text-right">{formatPara(ozet.butce.toplam)}</td>
+          <td className="text-right">{formatPara(ozet.butceToplam)}</td>
           <td className="text-right">{formatPara(ozet.gercekToplam)}</td>
-          <td className={`text-right ${ozet.butce.toplam.sub(ozet.gercekToplam).isNeg() ? "text-red-600" : ""}`}>{formatPara(ozet.butce.toplam.sub(ozet.gercekToplam))}</td>
-          <td className="text-right">{ozet.butce.toplam.isZero() ? "—" : formatYuzde(ozet.gercekToplam.div(ozet.butce.toplam).mul(100))}</td>
+          <td className={`text-right ${ozet.butceToplam.sub(ozet.gercekToplam).isNeg() ? "text-red-600" : ""}`}>{formatPara(ozet.butceToplam.sub(ozet.gercekToplam))}</td>
+          <td className="text-right">{ozet.butceToplam.isZero() ? "—" : formatYuzde(ozet.gercekToplam.div(ozet.butceToplam).mul(100))}</td>
         </tr>
       </tfoot>
     </Tablo>
