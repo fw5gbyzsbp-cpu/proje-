@@ -1,0 +1,16 @@
+﻿INSAAT ERP - WINDOWS'TA DENEME
+
+1) Zip dosyasina SAG TIKLAYIN -> "Tumunu ayikla" -> "Ayikla".
+   (Zip'in icinden calistirmayin, once mutlaka ayiklayin.)
+
+2) Acilan klasorde windows -> KURULUM.bat dosyasina CIFT TIKLAYIN.
+   - "Windows bilgisayarinizi korudu" cikarsa: "Ek bilgi" -> "Yine de calistir".
+   - "Bu uygulamanin degisiklik yapmasina izin veriyor musunuz?" -> "Evet".
+   10-15 dakika surer. Sonunda tarayici kendiliginden acilir.
+
+3) Giris: admin@firma.local / Admin12345
+   Yonetim -> Lisans -> acilan "lisanslar" klasorundeki .lic dosyasini yukleyin.
+
+4) Sonraki seferler: windows -> BASLAT.bat
+
+ONEMLI: keys\lisans_private.pem dosyasini yedekleyin.

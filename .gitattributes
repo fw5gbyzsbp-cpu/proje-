@@ -1,0 +1,3 @@
+windows/*.ps1 -text
+windows/*.bat -text
+windows/*.txt -text
