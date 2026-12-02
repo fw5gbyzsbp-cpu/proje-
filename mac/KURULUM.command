@@ -35,6 +35,7 @@ yesil "Veritabanı hazır"
 mavi "4/7 Uygulama paketleri kuruluyor (birkaç dakika sürebilir)"
 [ -f .env ] || cp .env.example .env
 npm install --no-fund --no-audit
+npx prisma generate
 yesil "Paketler kuruldu"
 
 mavi "5/7 Tablolar ve demo veri"

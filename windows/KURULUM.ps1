@@ -77,6 +77,7 @@ Tamam "Veritabani hazir ($PGDATA, port $PGPORT)"
 
 Adim "5/7 Uygulama paketleri kuruluyor (birkac dakika)"
 Calistir "npm.cmd" @("install","--no-fund","--no-audit")
+Calistir "npx.cmd" @("prisma","generate")
 Tamam "Paketler kuruldu"
 
 Adim "6/7 Tablolar, demo veri ve lisans"
