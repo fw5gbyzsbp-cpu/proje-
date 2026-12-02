@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, Truck } from "lucide-react";
+import { Calculator, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, Truck, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { projeSayfasi } from "@/modules/proje/service";
 import { projeYetkisiVar } from "@/modules/yetki/guard";
@@ -42,7 +42,9 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/teklifler`, ad: "Teklifler", ikon: FileSignature, aktif: teklifGor },
     { href: `/projeler/${projeId}/asamalar`, ad: "Proje Aşamaları", ikon: ListChecks, aktif: true },
     { href: `/projeler/${projeId}/dokumanlar`, ad: `Dokümanlar (${dosyaSayisi})`, ikon: FolderOpen, aktif: projeYetkisiVar(u, projeId, "dokuman:goruntule") },
-    { href: "#", ad: "Puantaj", ikon: HardHat, aktif: false },
+    { href: `/projeler/${projeId}/puantaj`, ad: "Günlük Puantaj", ikon: HardHat, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
+    { href: `/projeler/${projeId}/ekipman`, ad: "Ekipman Puantajı", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
+    { href: `/projeler/${projeId}/taseron`, ad: "Taşeron Puantajı", ikon: Users, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: "#", ad: "Beton / Demir / Bims", ikon: Truck, aktif: false },
     { href: "#", ad: "Günlük Rapor", ikon: ClipboardList, aktif: false },
   ];

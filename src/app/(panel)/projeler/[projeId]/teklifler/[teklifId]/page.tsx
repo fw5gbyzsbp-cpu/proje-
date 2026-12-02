@@ -67,6 +67,9 @@ export default async function TeklifDetay({ params }: { params: Promise<{ projeI
       )}
 
       {t.durum === "TASLAK" && (yonet || sonuclandir) && (
+        <div className="mb-2"><Uyari>Teklif taslak. İşverene gönderdikten sonra <b>“İşverene gönderildi”</b>ye basın; <b>Kabul / Fiyat revizyonu / Red</b> düğmeleri o zaman açılır.</Uyari></div>
+      )}
+      {t.durum === "TASLAK" && (yonet || sonuclandir) && (
         <Kart className="mb-5" govdeSinifi="flex flex-wrap items-start gap-3">
           {sonuclandir && (
             <EylemFormu eylem={teklifGonder} className="flex flex-wrap items-end gap-2">

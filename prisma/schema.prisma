@@ -226,6 +226,9 @@ enum OnayKarari {
 }
 
 enum MaliyetKaynakTipi {
+  EKIPMAN
+  TASERON_ISCILIK
+  TASERON_KESINTI
   PUANTAJ
   BETON
   DEMIR

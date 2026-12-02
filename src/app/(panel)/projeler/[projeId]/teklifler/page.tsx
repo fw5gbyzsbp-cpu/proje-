@@ -45,7 +45,7 @@ export default async function Teklifler({ params }: { params: Promise<{ projeId:
         </Kart>
       )}
       <Kart govdeSinifi="p-0 sm:p-0">
-        {teklifler.length === 0 ? <div className="p-4"><BosDurum baslik="Henüz teklif yok" /></div> : (
+        {teklifler.length === 0 ? <div className="p-4"><BosDurum baslik="Henüz teklif yok" aciklama={yonet ? "Yukarıdaki “+ Yeni Teklif” düğmesine basın; keşif ve dolaylı maliyetler hazır seçili gelir, “Teklifi hesapla” ile teklif oluşur." : undefined} /></div> : (
           <Tablo>
             <thead><tr><th>Teklif</th><th>Tarih</th><th>Durum</th><th className="text-right">Toplam maliyet</th><th className="text-right">Teklif bedeli</th><th className="text-right">Kâr marjı</th><th className="hidden lg:table-cell">İşveren geri bildirimi</th></tr></thead>
             <tbody className="rakam">

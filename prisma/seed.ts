@@ -58,6 +58,7 @@ async function main() {
 async function demo() {
   if (await prisma.proje.findUnique({ where: { kod: "DEMO-01" } })) {
     await demoTeklif();
+    await demoSaha();
     return console.log("• Demo veri zaten var.");
   }
   const [isveren, beton, demir, taseron] = await Promise.all([
@@ -117,6 +118,44 @@ async function demo() {
   await prisma.kesifRevizyonu.update({ where: { id: rev.id }, data: { durum: "ONAYLANDI", gecerliButce: true, onaylanmaTarihi: new Date() } });
   console.log("✔ Demo proje, cariler, poz kütüphanesi ve onaylı keşif (Rev-0) oluşturuldu.");
   await demoTeklif();
+  await demoSaha();
+}
+
+/** Saha demo: kadrolu ve taşeron personeli, ekipmanlar */
+async function demoSaha() {
+  if (await prisma.personel.count()) return;
+  const meslek = async (ad: string) => (await prisma.meslek.findUniqueOrThrow({ where: { ad } })).id;
+  const taseron = await prisma.cari.findFirstOrThrow({ where: { tipler: { has: "TASERON" } } });
+  const tedarikci = await prisma.cari.findFirstOrThrow({ where: { tipler: { has: "TEDARIKCI" } } });
+  const giris = new Date("2026-03-01");
+  const kisiler: [string, string, "GUNLUK" | "SAATLIK" | "AYLIK", number, string | null][] = [
+    ["Ahmet Yılmaz", "Formen", "AYLIK", 65000, null],
+    ["Mehmet Kaya", "Kalıpçı", "GUNLUK", 2200, null],
+    ["Hasan Demir", "Kalıpçı", "GUNLUK", 2200, null],
+    ["Ali Çelik", "Demirci", "GUNLUK", 2300, null],
+    ["Mustafa Şahin", "Düz İşçi", "GUNLUK", 1600, null],
+    ["İbrahim Aydın", "Operatör", "SAATLIK", 260, null],
+    ["Veli Arslan", "Duvarcı", "GUNLUK", 2100, taseron.id],
+    ["Osman Koç", "Duvarcı", "GUNLUK", 2100, taseron.id],
+    ["Yusuf Kurt", "Düz İşçi", "GUNLUK", 1500, taseron.id],
+  ];
+  for (const [adSoyad, m, ucretTipi, ucret, taseronCariId] of kisiler) {
+    await prisma.personel.create({
+      data: {
+        adSoyad, meslekId: await meslek(m), ucretTipi, taseronCariId, iseGiris: giris,
+        gunlukUcret: ucretTipi === "GUNLUK" ? ucret : null, saatlikUcret: ucretTipi === "SAATLIK" ? ucret : null, aylikUcret: ucretTipi === "AYLIK" ? ucret : null,
+        yakaTipi: m === "Formen" ? "BEYAZ_YAKA" : "MAVI_YAKA",
+      },
+    });
+  }
+  await prisma.ekipman.createMany({
+    data: [
+      { kod: "EKP-001", ad: "JCB 3CX kazıcı yükleyici", tur: "Kazıcı yükleyici (JCB)", plakaSeriNo: "34 ABC 123", sahiplik: "KIRALIK", cariId: tedarikci.id, birim: "SAAT", birimFiyat: 1500 },
+      { kod: "EKP-002", ad: "Potain kule vinç", tur: "Kule vinç", sahiplik: "KIRALIK", cariId: tedarikci.id, birim: "AY", birimFiyat: 180000 },
+      { kod: "EKP-003", ad: "Damperli kamyon", tur: "Damperli kamyon", plakaSeriNo: "34 KMN 45", sahiplik: "TASERON", cariId: taseron.id, birim: "SEFER", birimFiyat: 850 },
+    ],
+  });
+  console.log("✔ Demo personel (9) ve ekipman (3) oluşturuldu.");
 }
 
 /** Teklif aşamasındaki ikinci demo proje: keşif (teklif maliyeti) + dolaylı maliyet planı */
