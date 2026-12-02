@@ -1,0 +1,22 @@
+İNŞAAT ERP — MAC'TE DENEME
+
+1) İlk kurulum (bir kez):
+   mac klasöründeki KURULUM.command dosyasına SAĞ TIKLAYIN → "Aç" → tekrar "Aç".
+   (Çift tıklayınca "tanımlanamayan geliştirici" uyarısı çıkarsa bu yöntem gerekir.)
+   Mac şifreniz istenebilir. 10–15 dakika sürer. Sonunda tarayıcı kendiliğinden açılır.
+
+   Olmazsa Terminal'e şunu yazın (klasörü sürükleyip bırakabilirsiniz):
+      bash ~/Downloads/insaat-erp/mac/KURULUM.command
+
+2) Giriş:  admin@firma.local  /  Admin12345
+   Yönetim → Lisans → "lisanslar" klasöründeki .lic dosyasını yükleyin.
+
+3) Sonraki seferler: mac/BASLAT.command
+
+4) Denenecekler:
+   Projeler → Teklif Aşamasında → Demo Okul Binası
+   → Dolaylı Maliyetler → Teklifler → Yeni Teklif → Excel indir
+   → İşverene gönderildi → Fiyat revizyonu / Kabul → Proje Aşamaları → Dokümanlar
+
+ÖNEMLİ: keys/lisans_private.pem dosyasını yedekleyin. Müşterilere satacağınız
+lisansları bu anahtar imzalar; kaybolursa yeni lisans üretilemez.
