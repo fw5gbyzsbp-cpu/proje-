@@ -8,10 +8,7 @@ Mimari ve yol haritası: [`docs/MIMARI.md`](docs/MIMARI.md)
 |---|---|---|
 | 1 | Altyapı, lisans (10 kullanıcı / 5 oturum), roller, proje, cari, poz kütüphanesi, keşif ve revizyonlar | ✅ Tamamlandı |
 | 2 | Planlama: teklif, dolaylı maliyet, kâr, fiyat revizyonu, proje aşamaları, dokümanlar, teklif Excel | ✅ Tamamlandı |
-| 3 | Saha (puantaj, beton, demir, bims, çevrimdışı) + İK + günlük rapor | ⏳ Sıradaki |
-| 4 | İhaleler, satın alma, depo, sözleşme, yeşil defter, hakediş | — |
-| 5 | Ön muhasebe ve finans, nakit akışı, gelir-gider kontrolü | — |
-| 6 | Onay akışları, mobil onay, bildirimler, dashboard, raporlar, API | — |
+| 3 | Kalan tüm modüller (veri modeli hazır, 89 tablo) — paketler: 3A Saha → 3B İK → 3C Satınalma/Depo → 3D Sözleşme/Hakediş → 3E Finans → 3F Onay/Raporlar | ⏳ Devam ediyor |
 
 ## Geliştirme ortamı
 ```bash

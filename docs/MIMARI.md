@@ -1,4 +1,4 @@
-# İnşaat ERP — Mimari Plan (v2)
+# İnşaat ERP — Mimari Plan (v3)
 
 > **v2 (Aralık 2026):** Müşterinin iş süreci haritası (teklif kaydından proje kapanışına) ve
 > daha önceki tedarikçiye gönderdikleri modül listesi doğrultusunda faz planı revize edildi.
@@ -357,29 +357,27 @@ Lisans dosyasındaki `moduller` alanı ile modüller ayrı ayrı satılabilir.
 | 2.8 | Proje listesi: Devam eden / Teklif aşamasında / Tamamlanan / İptal sekmeleri | ✅ |
 | 2.9 | İK rolü, yeni yetkiler ve sürüm yetki yükseltmesi (seed) | ✅ |
 
-## 7. Faz 3 (v2): Saha Operasyonları + İK Çekirdeği
+## 7. Faz 3 (v3): Kalan tüm modüller — tek veri modeli, ardışık paketler
 
-> v1'deki "Faz 2: Saha" kapsamı aynen Faz 3'e taşındı; buna İK (özlük, SGK giriş/çıkış, İSG belge süreleri) eklenecek.
+> v3 (Aralık 2026): Şantiye tecrübesinden gelen form listesinin tamamı Faz 3'e alındı.
+> **Veritabanı tasarımı tek seferde yapıldı** (89 tablo); ekranlar aşağıdaki sırayla,
+> faz arası onay beklemeden kurulur. Sıra bağımlılıktan gelir: hakediş puantaja ve sözleşmeye,
+> finans hakedişe ve faturaya dayanır.
 
-| # | Teslimat | Kabul kriteri |
+| Paket | Formlar / ekranlar | Veri modeli |
 |---|---|---|
-| 2.1 | PWA: manifest, service worker, telefona kurulum, çevrimdışı ekran önbelleği | İnternet kapalıyken uygulama açılır |
-| 2.2 | Çevrimdışı katman: Dexie tabloları, mutasyon kuyruğu, `/api/sync/push` ve `/api/sync/pull`, senkronizasyon göstergesi | Uçak modunda girilen 20 kayıt, internet gelince eksiksiz aktarılır; aynı kuyruğun tekrar gönderimi mükerrer kayıt oluşturmaz |
-| 2.3 | Personel kartları: meslek, ücret tipi, yevmiye, saatlik ücret, taşeron bağlantısı | |
-| 2.4 | **Puantaj ekranı**: gün × personel ızgarası, 1 / 0.5 / 0 seçimi ve mesai saati, "dünü kopyala", toplu giriş | Telefonda tek elle kullanılabilir |
-| 2.5 | Puantaj hesap motoru ve tarih aralığı raporu (kişi bazında gün, mesai, net hakediş) | Birim testleri: yarım gün, mesai, ücret değişikliği senaryoları |
-| 2.6 | **Beton girişi**: mikser bazında satır, sınıf, irsaliye, plaka, m³, mahal, birim fiyat ve KDV | Gün ve mahal bazında mikser sayısı ile m³ toplamı |
-| 2.7 | **Demir girişi**: irsaliye başlığı ve çap bazında kg kalemleri, ton fiyatı ve KDV | Çap bazında tonaj özeti |
-| 2.8 | **Bims/tuğla girişi**: palet ve adet dönüşümü, birim fiyat ve KDV | |
-| 2.9 | **İmalat kaydı**: örülen m², ölçü detayı (adet × en × boy × yükseklik), keşif kalemi ve taşeron bağlantısı | Faz 4'te yeşil deftere aktarılmaya hazır |
-| 2.10 | Maliyet defterine yazma: saha kayıtları kaydedildiğinde veya güncellendiğinde `MaliyetHareketi` güncellenir | Keşif kalemi bazında "bütçe ve gerçekleşen" tablosu çalışır |
-| 2.11 | Saha kayıtlarının kilitlenmesi: X gün geçmiş kayıt yalnızca yetkili tarafından düzenlenebilir | |
+| **3A Saha** | Personel kartı, personel günlük puantajı (durum kodlu: çalıştı, izin, rapor…), personel aylık puantajı + ay kapanışı, ekipman kartı, ekipman günlük puantajı, taşeron personel puantajı, taşeron işçilik puantajı (adam-gün), taşeron ekipman puantajı, taşeron kesinti puantajı, ilerleme fişi, beton/demir/bims girişleri, maliyet defterine otomatik yazma, çevrimdışı çalışma (PWA) | Personel, Puantaj, AylikPuantajKapanisi, Ekipman, EkipmanPuantaji, TaseronIscilikPuantaji, TaseronKesintisi, IlerlemeFisi, ImalatKaydi, Beton/Demir/DuvarMalzemeGirisi |
+| **3B İK ve Organizasyon** | Organizasyon şeması, personel özlük, SGK giriş/çıkış, İSG/sağlık/operatör belgeleri ve bitiş uyarıları, izinler, bordro aktarımı (Logo/Mikro formatı) | OrgBirimi, PersonelBelgesi, IzinKaydi |
+| **3C Satınalma ve Depo** | Malzeme/hizmet talep formu, alt yüklenici ihale talebi, fiyat karşılaştırma formu, satınalma sipariş formu, irsaliye/mal kabul, depolar, depo transfer talebi, stok | SatinAlmaTalebi(tip), Teklif, Siparis, Irsaliye, Depo, DepoTransferTalebi, StokHareketi |
+| **3D Sözleşme ve Hakediş** | İşveren / taşeron / satınalma / ekipman / hizmet / finansal kiralama sözleşmeleri, zeyilname, avans, ödeme planı, yeşil defter, ataşman, taşeron hakedişi, taşeron ekipman hakedişi, taşeron malzeme mutabakatı (sarfiyat normu + fire), kesin hesap | Sozlesme(tip), SozlesmeKalemi, OdemePlaniKalemi, MalzemeSarfiyatNormu, MalzemeMutabakati, YesilDefterKaydi, Hakedis |
+| **3E Finans ve Ön Muhasebe** | Banka hesapları, kasalar, ödeme/tahsilat, çek/senet, alış/satış faturası, sözleşmesiz hizmet satınalmaları, satış sipariş formu, teminat verme/alma, cari hesap ekstresi, gelir proje planı ve nakit akışı (plan/revizyon/gerçekleşen), teknik proje planı (iş programı) | BankaHesabi, Kasa, FinansHareketi, CekSenet, Fatura(yön)+FaturaKalemi, SatisSiparisi, TeminatMektubu, NakitAkisPlani, Aktivite |
+| **3F İş Akışları ve Raporlar** | Onay rotaları (organizasyon şemasından yönetici adımı), mobil onay, e-posta/anlık bildirim, yönetici panosu, yönetimsel raporlar, bilgi setleri, Word/Excel rapor motoru, muhasebe API/Webhook | OnayRotasi, OnayTalebi, WebhookAboneligi |
 
-**Faz 2 sonunda elde edilecek:** Şantiye şefi telefondan internetsiz puantaj, beton, demir ve bims girer. Proje müdürü ofisten keşif kalemi bazında bütçe ve gerçekleşen maliyeti anlık görür. Faz 3'teki günlük rapor ve Word/Excel çıktıları bu verinin üzerine kurulur.
+**Bordro kararı:** Sistem puantajı ve hakları hazırlar, ay kapanışında bordro programına (Logo, Mikro vb.) aktarılır. Tam bordro hesabı (SGK, vergi dilimleri, asgari ücret istisnası) ileride ayrı modül olarak eklenebilir.
 
----
+**Satış sipariş formu:** Genel tasarlandı (ek iş, malzeme/hurda, bağımsız bölüm satışı); kullanım şekli netleşince ekranı özelleştirilecek.
 
-## 8. Sonraki Fazlar (v2)
+## 8. (Arşiv) v2 faz listesi
 - **Faz 3:** Saha (puantaj, beton, demir, bims, imalat, çevrimdışı) + İK + günlük faaliyet raporu (Word).
 - **Faz 4:** Malzeme ve taşeron ihaleleri (teklif karşılaştırma), sipariş, irsaliye, depo/stok, sözleşme (şablon, muhasebe/İK incelemesi), zeyilname, avans, yeşil defter, ataşman, hakediş, kesin hesap.
 - **Faz 5:** Ön muhasebe ve finans: alış/satış faturası, ödeme, tahsilat, kasa/banka, çek/senet, teminat mektupları, iş programı, nakit akışı (plan/revizyon/takip), gelir-gider kontrolü.
