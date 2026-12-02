@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $PROJE = (Get-Location).Path
-$PG_SUPER_SIFRE = "erp_kurulum_2026"
+$PG_SUPER_SIFRE = "erp_kurulum_2026"  # yalnizca yukleyici icin; uygulama kendi veritabanini kullanir
 
 function Adim($m) { Write-Host ""; Write-Host ">> $m" -ForegroundColor Cyan }
 function Tamam($m) { Write-Host "OK  $m" -ForegroundColor Green }
@@ -38,31 +38,44 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Hata "Node.js kurul
 Tamam "Node $(node -v)"
 
 Adim "3/7 PostgreSQL 16 kuruluyor (birkac dakika surebilir)"
+# Not: PostgreSQL'in Windows yukleyicisi Turkce sistemlerde veritabanini olustururken
+# hata verebiliyor (Turkce i/I harfi). Bu yuzden yalnizca programin dosyalarini kullanip
+# veritabanini kendimiz, dilden bagimsiz (locale C, UTF8) olusturuyoruz.
 $PGBIN = "C:\Program Files\PostgreSQL\16\bin"
-if (-not (Test-Path "$PGBIN\psql.exe")) {
+if (-not (Test-Path "$PGBIN\initdb.exe")) {
   winget install -e --id PostgreSQL.PostgreSQL.16 --accept-source-agreements --accept-package-agreements `
-    --override "--mode unattended --unattendedmodeui minimal --superpassword $PG_SUPER_SIFRE --serverport 5432 --servicename postgresql-x64-16"
+    --override "--mode unattended --unattendedmodeui minimal --superpassword $PG_SUPER_SIFRE --serverport 5432 --locale C --disable-components stackbuilder"
 }
-if (-not (Test-Path "$PGBIN\psql.exe")) { Hata "PostgreSQL kurulamadi." }
+if (-not (Test-Path "$PGBIN\initdb.exe")) { Hata "PostgreSQL programi kurulamadi ($PGBIN\initdb.exe yok)." }
 $env:Path = "$PGBIN;$env:Path"
-Start-Service postgresql-x64-16 -ErrorAction SilentlyContinue
-Tamam "PostgreSQL hazir"
+Tamam "PostgreSQL programi hazir"
 
 Adim "4/7 Veritabani hazirlaniyor"
-$env:PGPASSWORD = $PG_SUPER_SIFRE
-$hazir = $false
-for ($i = 0; $i -lt 30; $i++) { & "$PGBIN\pg_isready.exe" -h localhost -q; if ($LASTEXITCODE -eq 0) { $hazir = $true; break }; Start-Sleep 1 }
-if (-not $hazir) { Hata "Veritabani sunucusu baslamadi." }
-$rol = & "$PGBIN\psql.exe" -h localhost -U postgres -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='erp'"
-if ($LASTEXITCODE -ne 0) { Hata "Veritabanina baglanilamadi. Daha once farkli sifreyle PostgreSQL kurulmus olabilir; bize yazin." }
-if ("$rol".Trim() -ne "1") { Calistir "$PGBIN\psql.exe" @("-h","localhost","-U","postgres","-d","postgres","-c","CREATE USER erp WITH PASSWORD 'erp' CREATEDB;") }
-$db = & "$PGBIN\psql.exe" -h localhost -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='insaat_erp'"
-if ("$db".Trim() -ne "1") { Calistir "$PGBIN\createdb.exe" @("-h","localhost","-U","postgres","-O","erp","insaat_erp") }
+$PGDATA = "$env:PUBLIC\InsaatERP\veritabani"
+$PGPORT = "5433"
+if (-not (Test-Path "$PGDATA\PG_VERSION")) {
+  New-Item -ItemType Directory -Force -Path (Split-Path $PGDATA) | Out-Null
+  $pw = Join-Path $env:TEMP "erp_pw.txt"
+  [IO.File]::WriteAllText($pw, "erp")
+  Calistir "$PGBIN\initdb.exe" @("-D", $PGDATA, "-U", "erp", "--pwfile=$pw", "-A", "scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions")
+  Remove-Item $pw -ErrorAction SilentlyContinue
+}
+& "$PGBIN\pg_ctl.exe" -D $PGDATA status *> $null
+if ($LASTEXITCODE -ne 0) {
+  Calistir "$PGBIN\pg_ctl.exe" @("-D", $PGDATA, "-o", "-p $PGPORT", "-l", "$PGDATA\sunucu.log", "-w", "start")
+}
+$env:PGPASSWORD = "erp"
+$db = & "$PGBIN\psql.exe" -h localhost -p $PGPORT -U erp -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='insaat_erp'"
+if ($LASTEXITCODE -ne 0) { Hata "Veritabanina baglanilamadi. Ayrinti: $PGDATA\sunucu.log" }
+if ("$db".Trim() -ne "1") { Calistir "$PGBIN\createdb.exe" @("-h", "localhost", "-p", $PGPORT, "-U", "erp", "insaat_erp") }
 Remove-Item Env:PGPASSWORD
-Tamam "Veritabani hazir"
+# .env: bu veritabanini kullan
+if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
+$envIcerik = (Get-Content ".env" -Raw) -replace 'DATABASE_URL=.*', "DATABASE_URL=`"postgresql://erp:erp@localhost:$PGPORT/insaat_erp`""
+[IO.File]::WriteAllText((Join-Path $PROJE ".env"), $envIcerik)
+Tamam "Veritabani hazir ($PGDATA, port $PGPORT)"
 
 Adim "5/7 Uygulama paketleri kuruluyor (birkac dakika)"
-if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
 Calistir "npm.cmd" @("install","--no-fund","--no-audit")
 Tamam "Paketler kuruldu"
 
