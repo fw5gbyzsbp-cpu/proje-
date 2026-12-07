@@ -3,7 +3,7 @@
  * - Sayfalar (HTML ve RSC): önce ağ, ağ yoksa son kaydedilen hali, o da yoksa /cevrimdisi
  * - /api ve POST istekleri (kayıtlar) önbelleğe ALINMAZ; çevrimdışı kayıtlar uygulamadaki kuyrukta bekler
  */
-const SURUM = "v2";
+const SURUM = "v3";
 const STATIK = `erp-statik-${SURUM}`;
 const SAYFA = `erp-sayfalar-${SURUM}`;
 const CEVRIMDISI = "/cevrimdisi";
@@ -35,10 +35,14 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/giris")) return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  // Yalnızca adında sürüm parmak izi olan dosyalar (üretim derlemesi) "önce önbellek":
+  // geliştirme modunda dosya adları değişmez, eski kodu vermemek için onlara hiç dokunulmaz.
+  const parmakIzli = /[-./][0-9a-f]{8,}\.(js|css|woff2?)$/.test(url.pathname) || url.pathname.startsWith("/_next/static/media/");
+  if ((url.pathname.startsWith("/_next/static/") && parmakIzli) || url.pathname.startsWith("/icons/")) {
     e.respondWith(caches.open(STATIK).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) { const kopya = r.clone(); e.waitUntil(c.put(req, kopya)); } return r; })));
     return;
   }
+  if (url.pathname.startsWith("/_next/")) return; // geliştirme dosyaları, HMR: doğrudan ağ
 
   const sayfaMi = req.mode === "navigate" || req.headers.get("RSC") === "1" || (req.headers.get("accept") || "").includes("text/html");
   if (!sayfaMi) return;
