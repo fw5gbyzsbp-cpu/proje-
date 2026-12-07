@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { TaseronKesintiTipi } from "@prisma/client";
@@ -46,7 +47,7 @@ export default async function TaseronPuantaji({ params, searchParams }: { params
 
   return (
     <>
-      <SayfaBasligi
+      <SayfaBasligi eylem={<RaporLinki projeId={projeId} tur="taseron" tarih={tarihStr} />}
         ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>}
         baslik="Taşeron Puantajları"
         aciklama="Adam-gün işçilik puantajı ve hakedişten düşülecek kesintiler. Taşeronun isimli işçileri Günlük Puantaj'da, makineleri Ekipman Puantajı'nda."

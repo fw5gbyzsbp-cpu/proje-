@@ -57,11 +57,11 @@ export function YanMenu({ gruplar, ust, alt }: { gruplar: MenuGrubu[]; ust: Reac
 
   return (
     <>
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:hidden print:hidden">
         <button onClick={() => setAcik(true)} className="-ml-2 rounded-lg p-2 hover:bg-slate-100" aria-label="Menüyü aç"><MenuIcon className="size-5" /></button>
         <span className="text-sm font-semibold">İnşaat ERP</span>
       </div>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 bg-slate-900 lg:block">{icerik}</aside>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 bg-slate-900 lg:block print:hidden">{icerik}</aside>
       {acik && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/60" onClick={() => setAcik(false)} />

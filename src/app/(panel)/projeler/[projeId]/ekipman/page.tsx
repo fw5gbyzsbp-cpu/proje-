@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { Lock, Save } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -38,7 +39,7 @@ export default async function EkipmanPuantaji({ params, searchParams }: { params
         ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>}
         baslik="Ekipman Günlük Puantajı"
         aciklama="İş makinesi, vinç ve kamyonların çalışma saati / seferi. Öz mal, kiralık ve taşeron ekipmanı."
-        eylem={<ButonLink href="/ekipmanlar">Ekipman kartları</ButonLink>}
+        eylem={<><RaporLinki projeId={projeId} tur="ekipman" tarih={tarihStr} /><ButonLink href="/ekipmanlar">Ekipman kartları</ButonLink></>}
       />
       <div className="mb-4"><TarihGezgini yol={yol} tarih={tarihStr} /></div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

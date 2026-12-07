@@ -27,7 +27,7 @@ npm run dev                       # http://localhost:3000  ·  admin@firma.local
 npm test          # birim testleri (para/KDV, lisans imzası, poz, keşif ağacı)
 npm run typecheck
 ```
-Uçtan uca testler: `tests/e2e/faz1.e2e.js`, `faz2`, `faz3a`, `faz3b`, `faz3c` (kullanım dosya başında).
+Uçtan uca testler: `tests/e2e/faz1.e2e.js`, `faz2`, `faz3a`, `faz3b`, `faz3c`, `faz3d` (kullanım dosya başında).
 Dokümanlar varsayılan olarak `./depo` klasörüne yazılır (`DOSYA_DIZINI` ile değiştirilebilir; Docker'da kalıcı volume).
 
 ## Müşteriye kurulum (Docker)

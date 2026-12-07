@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { projeSayfasi } from "@/modules/proje/service";
@@ -33,7 +34,7 @@ export default async function Demir({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <SayfaBasligi ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="Demir Girişi" aciklama="İrsaliye başına çap bazında kg. Fiyat ton üzerinden." />
+      <SayfaBasligi eylem={<RaporLinki projeId={projeId} tur="demir" tarih={tarihStr} />} ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="Demir Girişi" aciklama="İrsaliye başına çap bazında kg. Fiyat ton üzerinden." />
       <div className="mb-4"><TarihGezgini yol={`/projeler/${projeId}/demir`} tarih={tarihStr} /></div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Istatistik etiket="Gelen irsaliye" deger={kayitlar.length} />

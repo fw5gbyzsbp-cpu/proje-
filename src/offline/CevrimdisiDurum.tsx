@@ -37,7 +37,7 @@ export function CevrimdisiDurum() {
   if (cevrimici && kuyruk.length === 0) return null;
 
   return (
-    <div data-cevrimdisi-durum className={`sticky top-14 z-20 px-4 py-2 text-sm shadow-sm lg:top-0 ${!cevrimici ? "bg-slate-800 text-white" : reddedilen.length ? "bg-red-50 text-red-900" : "bg-sky-50 text-sky-900"}`}>
+    <div data-cevrimdisi-durum className={`sticky top-14 z-20 px-4 py-2 text-sm shadow-sm lg:top-0 print:hidden ${!cevrimici ? "bg-slate-800 text-white" : reddedilen.length ? "bg-red-50 text-red-900" : "bg-sky-50 text-sky-900"}`}>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
         {!cevrimici && <span className="inline-flex items-center gap-2 font-medium"><CloudOff className="size-4" /> Çevrimdışı — saha kayıtlarınız telefonda saklanıyor</span>}
         {bekleyen.length > 0 && <span data-bekleyen={bekleyen.length} className="inline-flex items-center gap-2"><UploadCloud className="size-4" /> {bekleyen.length} kayıt gönderilmeyi bekliyor</span>}

@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { CalendarDays, Copy, Lock, Save } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -43,7 +44,7 @@ export default async function Puantaj({ params, searchParams }: { params: Promis
       <SayfaBasligi
         ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>}
         baslik="Günlük Puantaj"
-        eylem={<ButonLink href={`${yol}/aylik?ay=${tarihStr.slice(0, 7)}`}><CalendarDays className="size-4" /> Aylık puantaj</ButonLink>}
+        eylem={<><RaporLinki projeId={projeId} tur="puantaj" tarih={tarihStr} /><ButonLink href={`${yol}/aylik?ay=${tarihStr.slice(0, 7)}`}><CalendarDays className="size-4" /> Aylık puantaj</ButonLink></>}
       />
       <div className="mb-4"><TarihGezgini yol={yol} tarih={tarihStr} /></div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

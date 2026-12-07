@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -34,7 +35,7 @@ export default async function Duvar({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <SayfaBasligi ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="Bims / Tuğla Girişi" aciklama="Palet girilirse adet malzeme kartındaki palet içeriğinden hesaplanır. Örülen duvar m²'si İmalat ekranından girilir." />
+      <SayfaBasligi eylem={<RaporLinki projeId={projeId} tur="duvar" tarih={tarihStr} />} ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="Bims / Tuğla Girişi" aciklama="Palet girilirse adet malzeme kartındaki palet içeriğinden hesaplanır. Örülen duvar m²'si İmalat ekranından girilir." />
       <div className="mb-4"><TarihGezgini yol={`/projeler/${projeId}/duvar`} tarih={tarihStr} /></div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Istatistik etiket="Gelen araç" deger={kayitlar.length} />

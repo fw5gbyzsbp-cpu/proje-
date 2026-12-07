@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { Truck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -42,7 +43,7 @@ export default async function Beton({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <SayfaBasligi ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="Beton Girişi" aciklama="Her transmikser (irsaliye) bir satır. Aynı dökümün sonraki mikseri için yalnızca irsaliye, plaka ve m³ değişir." />
+      <SayfaBasligi eylem={<RaporLinki projeId={projeId} tur="beton" tarih={tarihStr} />} ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="Beton Girişi" aciklama="Her transmikser (irsaliye) bir satır. Aynı dökümün sonraki mikseri için yalnızca irsaliye, plaka ve m³ değişir." />
       <div className="mb-4"><TarihGezgini yol={yol} tarih={tarihStr} /></div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Istatistik etiket="Gelen mikser" deger={kayitlar.length} />

@@ -68,19 +68,19 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </div>
         }
       />
-      <div className="min-w-0 lg:pl-64">
+      <div className="min-w-0 lg:pl-64 print:pl-0">
         <SwKayit />
         <CevrimdisiDurum />
         {!lisans.yazilabilir && (
-          <div className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white">
+          <div className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white print:hidden">
             {lisans.mesaj} {lisans.kod !== "SURESI_DOLMUS" && "Kayıt girişi kapalı."}{" "}
             {y("lisans:yonet") && <a href="/yonetim/lisans" className="underline">Lisans yükle →</a>}
           </div>
         )}
         {lisans.yazilabilir && lisans.kalanGun !== undefined && lisans.kalanGun <= 30 && (
-          <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">Lisansın bitmesine {lisans.kalanGun} gün kaldı.</div>
+          <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900 print:hidden">Lisansın bitmesine {lisans.kalanGun} gün kaldı.</div>
         )}
-        <main className="mx-auto min-w-0 max-w-7xl px-4 py-5 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto min-w-0 max-w-7xl px-4 py-5 sm:px-6 lg:py-8 print:max-w-none print:p-0">{children}</main>
         <Bildirimler />
       </div>
     </div>

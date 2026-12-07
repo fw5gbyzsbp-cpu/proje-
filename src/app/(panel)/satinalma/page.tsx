@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import type { Prisma } from "@prisma/client";
@@ -41,9 +42,10 @@ export default async function SatinAlma({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <SayfaBasligi baslik="Satın Alma" aciklama="Talep → onay → teklif → kıyas → sipariş → teslim" eylem={
-        yetkiVar(u, "satinalma:talep") && <ButonLink href={`/satinalma/yeni${q.projeId ? `?projeId=${q.projeId}` : ""}`} tur="birincil"><Plus className="size-4" /> Yeni talep</ButonLink>
-      } />
+      <SayfaBasligi baslik="Satın Alma" aciklama="Talep → onay → teklif → kıyas → sipariş → teslim" eylem={<>
+        {q.projeId && <RaporLinki projeId={q.projeId} tur="satinalma" />}
+        {yetkiVar(u, "satinalma:talep") && <ButonLink href={`/satinalma/yeni${q.projeId ? `?projeId=${q.projeId}` : ""}`} tur="birincil"><Plus className="size-4" /> Yeni talep</ButonLink>}
+      </>} />
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {FILTRELER.map((f) => {
           const n = hepsi.filter((t) => f.fn(durumlar(t))).length;

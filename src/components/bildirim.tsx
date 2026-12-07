@@ -18,7 +18,7 @@ export function Bildirimler() {
     return () => window.removeEventListener("erp-bildirim", dinle);
   }, []);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-end gap-2 sm:left-auto sm:right-6 sm:w-96">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 print:hidden z-[60] flex flex-col items-end gap-2 sm:left-auto sm:right-6 sm:w-96">
       {liste.map((b) => (
         <div key={b.zaman} data-bildirim-zaman={b.zaman} className="pointer-events-auto flex w-full items-start gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" /> {b.mesaj}

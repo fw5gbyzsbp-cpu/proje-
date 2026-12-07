@@ -1,3 +1,4 @@
+import { RaporLinki } from "@/components/rapor-linki";
 import Link from "next/link";
 import { CheckCircle2, FileText } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -36,7 +37,7 @@ export default async function Imalat({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <SayfaBasligi ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="İmalat ve İlerleme" aciklama="Günlük yapılan iş miktarı (örülen duvar m², kalıp m², sıva m²…). Taşeron hakedişi ve yeşil defter bu kayıtlardan beslenir." />
+      <SayfaBasligi eylem={<RaporLinki projeId={projeId} tur="imalat" tarih={tarihStr} />} ust={<><Link href="/projeler" className="hover:underline">Projeler</Link> / <Link href={`/projeler/${projeId}`} className="hover:underline">{proje.ad}</Link></>} baslik="İmalat ve İlerleme" aciklama="Günlük yapılan iş miktarı (örülen duvar m², kalıp m², sıva m²…). Taşeron hakedişi ve yeşil defter bu kayıtlardan beslenir." />
       <div className="mb-4"><TarihGezgini yol={`/projeler/${projeId}/imalat`} tarih={tarihStr} /></div>
       {kilitli && <div className="mb-4"><Uyari tur="uyari">{ayar.sahaKilitGun} günden eski kayıtlar kilitli.</Uyari></div>}
       {!kilitli && (

@@ -17,3 +17,10 @@ body { @apply bg-slate-100 text-slate-900 antialiased; }
 
 details > summary { list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: white; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
+import { Calculator, FileBarChart, FileUp, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { projeSayfasi } from "@/modules/proje/service";
 import { projeYetkisiVar } from "@/modules/yetki/guard";
@@ -41,6 +41,8 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/dolayli`, ad: "Dolaylı Maliyetler", ikon: Receipt, aktif: teklifGor },
     { href: `/projeler/${projeId}/teklifler`, ad: "Teklifler", ikon: FileSignature, aktif: teklifGor },
     { href: `/projeler/${projeId}/asamalar`, ad: "Proje Aşamaları", ikon: ListChecks, aktif: true },
+    { href: `/projeler/${projeId}/raporlar`, ad: "Raporlar", ikon: FileBarChart, aktif: true },
+    { href: `/projeler/${projeId}/ice-aktar`, ad: "Excel'den Aktar", ikon: FileUp, aktif: projeYetkisiVar(u, projeId, "saha:kilitli-duzenle") },
     { href: `/satinalma?projeId=${projeId}`, ad: "Satın Alma", ikon: ShoppingCart, aktif: projeYetkisiVar(u, projeId, "satinalma:talep") || projeYetkisiVar(u, projeId, "satinalma:yonet") },
     { href: `/projeler/${projeId}/dokumanlar`, ad: `Dokümanlar (${dosyaSayisi})`, ikon: FolderOpen, aktif: projeYetkisiVar(u, projeId, "dokuman:goruntule") },
     { href: `/projeler/${projeId}/puantaj`, ad: "Günlük Puantaj", ikon: HardHat, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
