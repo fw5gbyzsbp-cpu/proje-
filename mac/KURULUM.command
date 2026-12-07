@@ -23,7 +23,7 @@ yesil "Lisans dosyası: $PROJE/$LIC"
 mavi "6/6 Uygulama başlatılıyor"
 cat <<BILGI
 
-  Tarayıcıda açılacak:  http://localhost:3000
+  Tarayıcıda açılacak:  http://localhost:3000 (doluysa sonraki boş port)
   Giriş:                admin@firma.local  /  Admin12345
   İlk iş:               Yönetim → Lisans → şu dosyayı yükleyin:
                         $PROJE/$LIC
@@ -33,8 +33,9 @@ cat <<BILGI
   Telefonda denemek için:  bash mac/TELEFON.command
 
 BILGI
-port_bos_mu 3000 || hata "3000 portu kullanımda. Açık kalan başka bir Terminal penceresini kapatın."
+PORT_SONUC="$(uygulama_portu)"; zaten_aciksa_ac "$PORT_SONUC"; UPORT="$PORT_SONUC"
+[ "$UPORT" = "3000" ] || echo "Not: 3000 portu başka bir programda; uygulama http://localhost:$UPORT adresinde açılacak."
 open "$PROJE/lisanslar" || true
-(sleep 10 && open "http://localhost:3000") &
+(sleep 10 && open "http://localhost:$UPORT") &
 trap db_durdur EXIT
-npm run dev
+npm run dev -- -p "$UPORT"

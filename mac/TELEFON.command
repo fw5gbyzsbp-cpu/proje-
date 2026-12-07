@@ -11,21 +11,23 @@ cd "$PROJE"
 [ -d node_modules ] || hata "Önce mac/KURULUM.command çalıştırın."
 npx prisma migrate deploy >/dev/null || hata "Veritabanı güncellenemedi."
 npm run build || hata "Derleme başarısız."
-port_bos_mu 3000 || hata "3000 portu kullanımda. KURULUM veya BASLAT penceresini kapatıp tekrar deneyin."
+# Telefon için üretim derlemesi kendi portunda çalışır (geliştirme sunucusu açık olsa da olur)
+UPORT=""; for p in 3100 3101 3102 3103 3104 3105; do port_bos_mu "$p" && { UPORT=$p; break; }; done
+[ -n "$UPORT" ] || hata "3100–3105 portlarının hepsi dolu. Bilgisayarı yeniden başlatıp tekrar deneyin."
 
 mavi "4/5 Uygulama başlatılıyor"
 LOGDIR="$(mktemp -d)"
-PORT=3000 npm start >"$LOGDIR/uygulama.log" 2>&1 &
+PORT=$UPORT npm start >"$LOGDIR/uygulama.log" 2>&1 &
 SUNUCU=$!
 TUNEL=""
 temizle() { kill "$TUNEL" "$SUNUCU" 2>/dev/null || true; pkill -P "$SUNUCU" 2>/dev/null || true; db_durdur; }
 trap temizle EXIT
-for _ in $(seq 1 60); do curl -fs -o /dev/null http://localhost:3000/giris && break; sleep 1; done
-curl -fs -o /dev/null http://localhost:3000/giris || hata "Uygulama başlamadı. Ayrıntı: $LOGDIR/uygulama.log"
+for _ in $(seq 1 60); do curl -fs -o /dev/null "http://localhost:$UPORT/giris" && break; sleep 1; done
+curl -fs -o /dev/null "http://localhost:$UPORT/giris" || hata "Uygulama başlamadı. Ayrıntı: $LOGDIR/uygulama.log"
 caffeinate -dims -w $$ &   # bu pencere açıkken Mac uyumasın
 
 mavi "5/5 Güvenli (https) adres alınıyor"
-"$CF" tunnel --no-autoupdate --url http://localhost:3000 >"$LOGDIR/tunel.log" 2>&1 &
+"$CF" tunnel --no-autoupdate --url "http://localhost:$UPORT" >"$LOGDIR/tunel.log" 2>&1 &
 TUNEL=$!
 ADRES=""
 for _ in $(seq 1 60); do

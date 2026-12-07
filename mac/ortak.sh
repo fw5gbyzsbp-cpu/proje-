@@ -91,3 +91,30 @@ cloudflared_hazirla() {
 }
 
 port_bos_mu() { ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
+
+# Bu portta bizim uygulamamız mı çalışıyor?
+# (manifest dosyası veritabanından bağımsızdır: uygulama hata verse bile tanınır)
+bizim_uygulama_mi() { curl -s --max-time 3 "http://localhost:$1/manifest.webmanifest" 2>/dev/null | grep -q "İnşaat ERP"; }
+
+# Uygulama portu: 3000 boşsa 3000, uygulamamız zaten açıksa "ACIK:<port>", değilse ilk boş port (3001…3010)
+uygulama_portu() {
+  for p in 3000 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010; do
+    if bizim_uygulama_mi "$p"; then echo "ACIK:$p"; return; fi
+  done
+  for p in 3000 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010; do
+    if port_bos_mu "$p"; then echo "$p"; return; fi
+  done
+  echo "DOLU"
+}
+
+# Uygulama zaten çalışıyorsa tarayıcıyı açıp çık
+zaten_aciksa_ac() {
+  [ "$1" = "DOLU" ] && hata "3000–3010 arası portların hepsi dolu. Bilgisayarı yeniden başlatıp tekrar deneyin."
+  case "$1" in ACIK:*)
+    local p="${1#ACIK:}"
+    yesil "Uygulama zaten çalışıyor: http://localhost:$p"
+    echo "Tarayıcı açılıyor. (Kapatmak için o uygulamanın Terminal penceresinde Ctrl + C.)"
+    open "http://localhost:$p" || true
+    exit 0 ;;
+  esac
+}

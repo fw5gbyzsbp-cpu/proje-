@@ -43,22 +43,22 @@ if ($LASTEXITCODE -ne 0) { Hata "Veritabani guncellenemedi." }
 if ($LASTEXITCODE -ne 0) { Hata "Derleme basarisiz." }
 
 Adim "4/5 Uygulama baslatiliyor"
-# 3000 portunu kullanan eski bir pencere varsa uyar
-if (Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue) {
-  Hata "3000 portu kullanimda. Acik kalan BASLAT veya KURULUM penceresini kapatip tekrar deneyin."
-}
-$env:PORT = "3000"
+# Telefon icin uretim sunucusu kendi bos portunda calisir (BASLAT acik olsa da olur)
+$UPORT = $null
+foreach ($p in 3100..3105) { if (-not (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)) { $UPORT = "$p"; break } }
+if (-not $UPORT) { Hata "3100-3105 portlarinin hepsi dolu. Bilgisayari yeniden baslatip tekrar deneyin." }
+$env:PORT = $UPORT
 $sunucu = Start-Process -FilePath "npm.cmd" -ArgumentList "start" -PassThru -WindowStyle Minimized
 $hazir = $false
 for ($i = 0; $i -lt 60; $i++) {
-  try { Invoke-WebRequest -Uri "http://localhost:3000/giris" -UseBasicParsing -TimeoutSec 2 | Out-Null; $hazir = $true; break } catch { Start-Sleep 1 }
+  try { Invoke-WebRequest -Uri "http://localhost:$UPORT/giris" -UseBasicParsing -TimeoutSec 2 | Out-Null; $hazir = $true; break } catch { Start-Sleep 1 }
 }
 if (-not $hazir) { Stop-Process -Id $sunucu.Id -Force -ErrorAction SilentlyContinue; Hata "Uygulama baslamadi." }
 
 Adim "5/5 Guvenli (https) adres aliniyor"
 $log = Join-Path $env:TEMP "insaat-erp-tunel.log"
 Remove-Item $log -ErrorAction SilentlyContinue
-$tunel = Start-Process -FilePath $CF -ArgumentList "tunnel", "--no-autoupdate", "--url", "http://localhost:3000" -PassThru -WindowStyle Hidden -RedirectStandardError $log
+$tunel = Start-Process -FilePath $CF -ArgumentList "tunnel", "--no-autoupdate", "--url", "http://localhost:$UPORT" -PassThru -WindowStyle Hidden -RedirectStandardError $log
 $adres = $null
 for ($i = 0; $i -lt 60 -and -not $adres; $i++) {
   Start-Sleep 1

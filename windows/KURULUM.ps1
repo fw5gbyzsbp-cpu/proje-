@@ -10,6 +10,16 @@ $PG_SUPER_SIFRE = "erp_kurulum_2026"  # yalnizca yukleyici icin; uygulama kendi 
 function Adim($m) { Write-Host ""; Write-Host ">> $m" -ForegroundColor Cyan }
 function Tamam($m) { Write-Host "OK  $m" -ForegroundColor Green }
 function Hata($m) { Write-Host ""; Write-Host "HATA: $m" -ForegroundColor Red; Read-Host "Kapatmak icin Enter"; exit 1 }
+# --- Port: uygulama zaten açıksa onu kullan, 3000 doluysa sonraki boş port ---
+function Bizim-Uygulama($p) {
+  try { $r = Invoke-WebRequest -Uri "http://localhost:$p/manifest.webmanifest" -UseBasicParsing -TimeoutSec 3; return ($r.Content -match "İnşaat ERP") } catch { return $false }
+}
+function Port-Bos($p) { -not (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
+function Uygulama-Portu {
+  foreach ($p in 3000..3010) { if (Bizim-Uygulama $p) { return "ACIK:$p" } }
+  foreach ($p in 3000..3010) { if (Port-Bos $p) { return "$p" } }
+  return "DOLU"
+}
 function YolYenile { $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User") }
 function Calistir($dosya, $argumanlar) {
   & $dosya @argumanlar
@@ -93,7 +103,7 @@ Tamam "Lisans dosyasi: $($lic.FullName)"
 
 Adim "7/7 Uygulama baslatiliyor"
 Write-Host ""
-Write-Host "  Tarayicida acilacak:  http://localhost:3000" -ForegroundColor Yellow
+Write-Host "  Tarayicida acilacak:  http://localhost:3000 (doluysa sonraki bos port)" -ForegroundColor Yellow
 Write-Host "  Giris:                admin@firma.local  /  Admin12345" -ForegroundColor Yellow
 Write-Host "  Ilk is:               Yonetim -> Lisans -> su dosyayi yukleyin:" -ForegroundColor Yellow
 Write-Host "                        $($lic.FullName)" -ForegroundColor Yellow
@@ -101,6 +111,17 @@ Write-Host ""
 Write-Host "  ! keys\lisans_private.pem dosyasini yedekleyin (musteri lisanslarini bu imzalar)."
 Write-Host "  Durdurmak icin bu pencereyi kapatin. Sonraki seferlerde BASLAT.bat yeterli."
 Write-Host ""
+$PS = Uygulama-Portu
+if ($PS -eq "DOLU") { Hata "3000-3010 arasi portlarin hepsi dolu. Bilgisayari yeniden baslatip tekrar deneyin." }
+if ($PS -like "ACIK:*") {
+  $p = $PS.Substring(5)
+  Write-Host "Uygulama zaten calisiyor: http://localhost:$p" -ForegroundColor Green
+  Start-Process "http://localhost:$p"
+  Read-Host "Kapatmak icin Enter"
+  exit 0
+}
+$UPORT = $PS
+if ($UPORT -ne "3000") { Write-Host "Not: 3000 portu baska bir programda; uygulama http://localhost:$UPORT adresinde acilacak." -ForegroundColor Yellow }
 Start-Process explorer.exe (Join-Path $PROJE "lisanslar")
-Start-Job { Start-Sleep 10; Start-Process "http://localhost:3000" } | Out-Null
-& npm.cmd run dev
+Start-Job -ArgumentList $UPORT { param($p) Start-Sleep 10; Start-Process "http://localhost:$p" } | Out-Null
+& npm.cmd run dev -- -p $UPORT
