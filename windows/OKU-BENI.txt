@@ -14,3 +14,11 @@
 4) Sonraki seferler: windows -> BASLAT.bat
 
 ONEMLI: keys\lisans_private.pem dosyasini yedekleyin.
+
+5) TELEFONDA DENEME (iPhone / Android):
+   windows -> TELEFON.bat. Ekranda https://....trycloudflare.com adresi ve karekod cikar.
+   iPhone: Kamera ile karekodu okutun veya adresi Safari'de acin ->
+           alttaki Paylas dugmesi -> "Ana Ekrana Ekle" -> Ekle.
+   Ana ekrandaki "Insaat ERP" simgesinden acin ve TEKRAR giris yapin
+   (iPhone ana ekran uygulamasi Safari'den ayri hafiza kullanir).
+   Pencere acik kaldigi surece calisir; adres her baslatmada degisir.
