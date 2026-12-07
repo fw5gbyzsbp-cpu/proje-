@@ -226,6 +226,7 @@ enum OnayKarari {
 }
 
 enum MaliyetKaynakTipi {
+  SATINALMA
   EKIPMAN
   TASERON_ISCILIK
   TASERON_KESINTI
@@ -1125,6 +1126,7 @@ model SatinAlmaTalebi {
 model TalepKalemi {
   id            String  @id @default(uuid()) @db.Uuid
   talepId       String  @db.Uuid
+  siraNo        Int     @default(0) // kullanıcının yazdığı sıra
   malzemeId     String? @db.Uuid
   tanim         String // malzeme kartı yoksa serbest metin / hizmet
   birim         Birim
@@ -1217,6 +1219,7 @@ model Siparis {
 model SiparisKalemi {
   id            String  @id @default(uuid()) @db.Uuid
   siparisId     String  @db.Uuid
+  siraNo        Int     @default(0)
   malzemeId     String? @db.Uuid
   tanim         String
   birim         Birim
@@ -1261,13 +1264,15 @@ model IrsaliyeKalemi {
   id              String   @id @default(uuid()) @db.Uuid
   irsaliyeId      String   @db.Uuid
   siparisKalemiId String?  @db.Uuid
-  malzemeId       String   @db.Uuid
+  malzemeId       String?  @db.Uuid // hizmet / kartsız kalemde boş
+  tanim           String?
+  birim           Birim?
   miktar          Decimal  @db.Decimal(18, 3)
   birimFiyat      Decimal? @db.Decimal(18, 4)
 
   irsaliye      Irsaliye       @relation(fields: [irsaliyeId], references: [id], onDelete: Cascade)
   siparisKalemi SiparisKalemi? @relation(fields: [siparisKalemiId], references: [id])
-  malzeme       Malzeme        @relation(fields: [malzemeId], references: [id])
+  malzeme       Malzeme?       @relation(fields: [malzemeId], references: [id])
 
   @@map("irsaliye_kalemleri")
 }
@@ -1613,6 +1618,8 @@ model OnayTalebi {
   belgeTipi  BelgeTipi
   belgeId    String      @db.Uuid
   rotaId     String      @db.Uuid
+  projeId    String?     @db.Uuid // yetki ve listeleme için
+  ozet       String? // "ST-2026-0004 · Ø12 demir 12 ton" gibi
   tutar      Decimal?    @db.Decimal(18, 2)
   mevcutSira Int         @default(1)
   durum      BelgeDurumu @default(ONAYDA)

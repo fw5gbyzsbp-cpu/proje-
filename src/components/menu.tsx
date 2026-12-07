@@ -4,16 +4,16 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import clsx from "clsx";
 import {
-  Building2, Calculator, ClipboardList, FileClock, FolderKanban, HardHat, KeyRound, LayoutDashboard,
+  BadgeCheck, Building2, Calculator, ClipboardList, FileClock, FolderKanban, HardHat, KeyRound, LayoutDashboard, ShoppingCart,
   Menu as MenuIcon, MonitorSmartphone, Settings, ShieldCheck, Users, X,
 } from "lucide-react";
 
 const IKONLAR = {
   panel: LayoutDashboard, proje: FolderKanban, poz: Calculator, cari: Building2, saha: HardHat,
-  kullanici: Users, rol: ShieldCheck, oturum: MonitorSmartphone, lisans: KeyRound, ayar: Settings, denetim: FileClock, rapor: ClipboardList,
+  onay: BadgeCheck, satinalma: ShoppingCart, kullanici: Users, rol: ShieldCheck, oturum: MonitorSmartphone, lisans: KeyRound, ayar: Settings, denetim: FileClock, rapor: ClipboardList,
 };
 
-export type MenuOgesi = { href: string; etiket: string; ikon: keyof typeof IKONLAR; yakinda?: boolean };
+export type MenuOgesi = { href: string; etiket: string; ikon: keyof typeof IKONLAR; yakinda?: boolean; rozet?: number };
 export type MenuGrubu = { baslik: string; ogeler: MenuOgesi[] };
 
 export function YanMenu({ gruplar, ust, alt }: { gruplar: MenuGrubu[]; ust: ReactNode; alt: ReactNode }) {
@@ -44,6 +44,7 @@ export function YanMenu({ gruplar, ust, alt }: { gruplar: MenuGrubu[]; ust: Reac
                 <Link key={o.href} href={o.href} onClick={() => setAcik(false)}
                   className={clsx("flex items-center gap-3 rounded-lg px-3 py-2 text-sm", aktif(o.href) ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800/60 hover:text-white")}>
                   <Ikon className="size-4" /> {o.etiket}
+                  {o.rozet ? <span data-menu-rozet={o.href} className="ml-auto rounded-full bg-marka-600 px-2 py-0.5 text-[11px] font-semibold text-white">{o.rozet}</span> : null}
                 </Link>
               );
             })}

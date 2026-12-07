@@ -3,6 +3,7 @@ import { oturumGerekli, yetkiVar } from "@/modules/yetki/guard";
 import { lisansDurumu } from "@/modules/lisans/service";
 import { cikisEylemi } from "@/modules/auth/actions";
 import { prisma } from "@/lib/prisma";
+import { bekleyenOnaylar } from "@/modules/onay/service";
 import { LogOut } from "lucide-react";
 import { Bildirimler } from "@/components/bildirim";
 import { CevrimdisiDurum } from "@/offline/CevrimdisiDurum";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const u = await oturumGerekli();
-  const [lisans, ayar] = await Promise.all([lisansDurumu(), prisma.sirketAyarlari.findUnique({ where: { id: 1 } })]);
+  const [lisans, ayar, onaylar] = await Promise.all([lisansDurumu(), prisma.sirketAyarlari.findUnique({ where: { id: 1 } }), bekleyenOnaylar(u)]);
   const y = (yetki: Yetki) => yetkiVar(u, yetki);
 
   const oge = (kosul: boolean, o: MenuOgesi): MenuOgesi[] => (kosul ? [o] : []);
@@ -23,6 +24,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ogeler: [
         { href: "/", etiket: "Ana Sayfa", ikon: "panel" } as MenuOgesi,
         ...oge(y("proje:goruntule"), { href: "/projeler", etiket: "Projeler", ikon: "proje" }),
+        ...oge(true, { href: "/onaylarim", etiket: "Onay Bekleyenler", ikon: "onay", rozet: onaylar.length || undefined }),
+        ...oge(y("satinalma:talep") || y("satinalma:yonet"), { href: "/satinalma", etiket: "Satın Alma", ikon: "satinalma" }),
       ],
     },
     {
@@ -39,6 +42,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ogeler: [
         ...oge(y("kullanici:yonet"), { href: "/yonetim/kullanicilar", etiket: "Kullanıcılar", ikon: "kullanici" }),
         ...oge(y("rol:yonet"), { href: "/yonetim/roller", etiket: "Roller ve Yetkiler", ikon: "rol" }),
+        ...oge(y("onay-kurali:yonet"), { href: "/yonetim/onay-kurallari", etiket: "Onay Kuralları", ikon: "onay" }),
         ...oge(y("oturum:yonet"), { href: "/yonetim/oturumlar", etiket: "Aktif Oturumlar", ikon: "oturum" }),
         ...oge(y("lisans:yonet"), { href: "/yonetim/lisans", etiket: "Lisans", ikon: "lisans" }),
         ...oge(y("ayar:yonet"), { href: "/yonetim/ayarlar", etiket: "Şirket Ayarları", ikon: "ayar" }),

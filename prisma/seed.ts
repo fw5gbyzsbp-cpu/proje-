@@ -34,6 +34,18 @@ async function main() {
 
   const admin = await prisma.role.findUniqueOrThrow({ where: { kod: "ADMIN" } });
 
+  // Varsayılan onay kuralları (yalnızca hiç kural yoksa)
+  if ((await prisma.onayRotasi.count()) === 0) {
+    const rol = async (kod: string) => (await prisma.role.findUniqueOrThrow({ where: { kod } })).id;
+    await prisma.onayRotasi.create({
+      data: { ad: "Satın alma talebi onayı", belgeTipi: "SATIN_ALMA_TALEBI", adimlar: { create: [{ sira: 1, roleId: await rol("SANTIYE_SEFI") }, { sira: 2, roleId: await rol("PROJE_MUDURU") }] } },
+    });
+    await prisma.onayRotasi.create({
+      data: { ad: "Sipariş onayı", belgeTipi: "SIPARIS", adimlar: { create: [{ sira: 1, roleId: await rol("PROJE_MUDURU"), limitTutar: 250000 }, { sira: 2, roleId: await rol("GENEL_MUDUR") }] } },
+    });
+    console.log("✔ Varsayılan onay kuralları: talep (Şantiye Şefi → Proje Müdürü), sipariş (Proje Müdürü ≤ 250.000 ₺ → Genel Müdür)");
+  }
+
   const eposta = (process.env.ADMIN_EPOSTA ?? "admin@firma.local").toLowerCase();
   const sifre = process.env.ADMIN_SIFRE ?? "Admin12345";
   const varMi = await prisma.user.findUnique({ where: { eposta } });

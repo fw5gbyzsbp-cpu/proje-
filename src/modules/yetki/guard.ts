@@ -21,12 +21,17 @@ export function yetkiVar(u: OturumKullanicisi, yetki: Yetki): boolean {
 export function projeYetkisiVar(u: OturumKullanicisi, projeId: string, yetki: Yetki): boolean {
   if (adminMi(u)) return true;
   const uyelik = u.projeUyelikleri.find((p) => p.projeId === projeId);
-  if (!uyelik) return false;
+  if (!uyelik) return u.role.yetkiler.includes("proje:tumunu-gor") && u.role.yetkiler.includes(yetki);
   return (uyelik.role ?? u.role).yetkiler.includes(yetki);
 }
 
+/** Kullanıcının bu projedeki rolü (projeye özel rol varsa o) */
+export function projeRolId(u: OturumKullanicisi, projeId: string): string {
+  return u.projeUyelikleri.find((p) => p.projeId === projeId)?.role?.id ?? u.role.id;
+}
+
 export function erisilebilirProjeIdleri(u: OturumKullanicisi): string[] | "TUMU" {
-  return adminMi(u) ? "TUMU" : u.projeUyelikleri.map((p) => p.projeId);
+  return adminMi(u) || u.role.yetkiler.includes("proje:tumunu-gor") ? "TUMU" : u.projeUyelikleri.map((p) => p.projeId);
 }
 
 /** Sayfa koruması: oturum yoksa girişe yönlendirir */

@@ -11,7 +11,10 @@ export const YETKILER = {
   "ayar:yonet": "Şirket ayarları ve antet",
   "audit:goruntule": "Değişiklik geçmişini görüntüle",
 
+  "onay-kurali:yonet": "Onay kurallarını (kim, hangi tutara kadar) düzenle",
+
   // Ana veriler
+  "proje:tumunu-gor": "Üye olmadığı projeler dahil tüm projeleri gör",
   "proje:goruntule": "Projeleri görüntüle",
   "proje:yonet": "Proje oluştur / düzenle / üye ata",
   "cari:goruntule": "Carileri görüntüle",
@@ -67,7 +70,8 @@ export type SistemRolKodu =
   | "SAHA_MUHENDISI"
   | "SATIN_ALMA"
   | "MUHASEBE"
-  | "IK";
+  | "IK"
+  | "GENEL_MUDUR";
 
 export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki[] }> = {
   ADMIN: { ad: "Yönetici (Admin)", yetkiler: TUM_YETKILER },
@@ -113,6 +117,13 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
       "teklif:goruntule", "dokuman:goruntule", "dokuman:yonet", "sozlesme:incele",
     ],
   },
+  GENEL_MUDUR: {
+    ad: "Genel Müdür / Firma Sahibi",
+    yetkiler: [
+      "proje:tumunu-gor", "proje:goruntule", "cari:goruntule", "poz:goruntule", "kesif:goruntule", "kesif:onayla", "fiyat:goruntule",
+      "teklif:goruntule", "teklif:sonuclandir", "satinalma:talep", "satinalma:yonet", "hakedis:onayla", "dokuman:goruntule", "audit:goruntule",
+    ],
+  },
   IK: {
     ad: "İnsan Kaynakları",
     yetkiler: ["proje:goruntule", "personel:yonet", "ik:yonet", "sozlesme:incele", "dokuman:goruntule", "dokuman:yonet", "asama:yonet"],
@@ -124,5 +135,6 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
  * varsa) eklenir. Müşterinin rolden kaldırdığı ESKİ yetkiler geri eklenmez.
  */
 export const SURUM_YETKI_EKLERI: Record<string, Yetki[]> = {
+  "faz3c": ["onay-kurali:yonet", "proje:tumunu-gor"],
   "faz2": ["teklif:goruntule", "teklif:yonet", "teklif:sonuclandir", "asama:yonet", "dokuman:goruntule", "dokuman:yonet", "ik:yonet", "sozlesme:incele"],
 };

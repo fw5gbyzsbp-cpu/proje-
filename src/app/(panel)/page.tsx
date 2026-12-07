@@ -5,6 +5,7 @@ import { lisansDurumu } from "@/modules/lisans/service";
 import { kullaniciOzeti } from "@/modules/kullanici/service";
 import { prisma } from "@/lib/prisma";
 import { aktifOturumKosulu } from "@/modules/auth/oturum";
+import { bekleyenOnaylar } from "@/modules/onay/service";
 import { PROJE_DURUM, tarihTR } from "@/lib/etiket";
 import { BosDurum, ButonLink, Istatistik, Kart, Rozet, SayfaBasligi, Uyari } from "@/components/ui";
 
@@ -12,8 +13,8 @@ export const metadata = { title: "Ana Sayfa" };
 
 export default async function AnaSayfa() {
   const u = await oturumGerekli();
-  const [projeler, lisans, kullanici, aktifOturum] = await Promise.all([
-    erisilebilirProjeler(u), lisansDurumu(), kullaniciOzeti(), prisma.session.count({ where: aktifOturumKosulu() }),
+  const [projeler, lisans, kullanici, aktifOturum, onaylar] = await Promise.all([
+    erisilebilirProjeler(u), lisansDurumu(), kullaniciOzeti(), prisma.session.count({ where: aktifOturumKosulu() }), bekleyenOnaylar(u),
   ]);
   const yonetici = yetkiVar(u, "lisans:yonet");
 
@@ -22,6 +23,11 @@ export default async function AnaSayfa() {
       <SayfaBasligi baslik={`Merhaba, ${u.adSoyad.split(" ")[0]}`} aciklama="Projelerinizin genel durumu" />
       {lisans.kod === "YOK" && yonetici && (
         <div className="mb-5"><Uyari tur="uyari">Sistemi kullanmaya başlamak için <Link href="/yonetim/lisans" className="font-semibold underline">lisans dosyasını yükleyin</Link>.</Uyari></div>
+      )}
+      {onaylar.length > 0 && (
+        <Link href="/onaylarim" className="mb-5 flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-sm ring-1 ring-amber-200 hover:ring-amber-400">
+          <span><b>{onaylar.length}</b> belge onayınızı bekliyor</span><span className="font-medium text-amber-800">Onaylara git →</span>
+        </Link>
       )}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Istatistik etiket="Aktif projeler" deger={projeler.filter((p) => p.durum === "DEVAM_EDIYOR").length} alt={`toplam ${projeler.length}`} />
