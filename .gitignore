@@ -8,3 +8,5 @@ keys/lisans_private.pem
 lisanslar/
 *.tsbuildinfo
 depo/
+.araclar/
+TELEFON-ADRESI.txt

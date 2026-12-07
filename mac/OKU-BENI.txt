@@ -1,22 +1,23 @@
-İNŞAAT ERP — MAC'TE DENEME
+İNŞAAT ERP — MAC'TE DENEME (Homebrew / Xcode GEREKMEZ, şifre istemez)
 
-1) İlk kurulum (bir kez):
-   mac klasöründeki KURULUM.command dosyasına SAĞ TIKLAYIN → "Aç" → tekrar "Aç".
-   (Çift tıklayınca "tanımlanamayan geliştirici" uyarısı çıkarsa bu yöntem gerekir.)
-   Mac şifreniz istenebilir. 10–15 dakika sürer. Sonunda tarayıcı kendiliğinden açılır.
+Mac, internetten inen betikleri çift tıklayınca engeller. Bu yüzden TERMİNAL kullanıyoruz.
+Terminal: Cmd + Boşluk → "Terminal" → Enter.
 
-   Olmazsa Terminal'e şunu yazın (klasörü sürükleyip bırakabilirsiniz):
-      bash ~/Downloads/insaat-erp/mac/KURULUM.command
+1) İLK KURULUM (bir kez, 5-10 dakika):
+   bash ~/Downloads/insaat-erp-v6/mac/KURULUM.command
+   (Klasör başka yerdeyse: "bash " yazıp KURULUM.command dosyasını Terminal'e sürükleyin, Enter.)
+   Sonunda tarayıcı açılır. Giriş: admin@firma.local / Admin12345
+   Yönetim → Lisans → açılan "lisanslar" klasöründeki .lic dosyasını yükleyin.
 
-2) Giriş:  admin@firma.local  /  Admin12345
-   Yönetim → Lisans → "lisanslar" klasöründeki .lic dosyasını yükleyin.
+2) SONRAKİ SEFERLER:
+   bash ~/Downloads/insaat-erp-v6/mac/BASLAT.command
 
-3) Sonraki seferler: mac/BASLAT.command
+3) TELEFONDA (iPhone) DENEME:
+   bash ~/Downloads/insaat-erp-v6/mac/TELEFON.command
+   Ekranda https://....trycloudflare.com adresi ve karekod çıkar.
+   iPhone kamerasıyla okutun → Safari'de açılır → Paylaş → "Ana Ekrana Ekle".
+   Ana ekrandaki simgeden açıp TEKRAR giriş yapın.
 
-4) Denenecekler:
-   Projeler → Teklif Aşamasında → Demo Okul Binası
-   → Dolaylı Maliyetler → Teklifler → Yeni Teklif → Excel indir
-   → İşverene gönderildi → Fiyat revizyonu / Kabul → Proje Aşamaları → Dokümanlar
-
-ÖNEMLİ: keys/lisans_private.pem dosyasını yedekleyin. Müşterilere satacağınız
-lisansları bu anahtar imzalar; kaybolursa yeni lisans üretilemez.
+Veriler: ~/InsaatERP/veritabani (proje klasörünü silseniz/güncelleseniz de kalır).
+Durdurmak: ilgili Terminal penceresinde Ctrl + C.
+ÖNEMLİ: keys/lisans_private.pem dosyasını yedekleyin.
