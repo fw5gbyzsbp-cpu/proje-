@@ -52,7 +52,7 @@ export default async function EkipmanPuantaji({ params, searchParams }: { params
         <Kart><BosDurum baslik="Ekipman kartı yok" aciklama="Önce ekipmanları tanımlayın (kepçe, vinç, kamyon…)."><ButonLink href="/ekipmanlar" tur="birincil">Ekipman ekle</ButonLink></BosDurum></Kart>
       ) : (
         <Kart govdeSinifi="p-0 sm:p-0">
-          <EylemFormu eylem={ekipmanPuantajKaydet}>
+          <EylemFormu eylem={ekipmanPuantajKaydet} cevrimdisi={{ eylem: "ekipmanPuantajKaydet", etiket: `Ekipman puantajı ${tarihStr}` }}>
             <input type="hidden" name="projeId" value={projeId} /><input type="hidden" name="tarih" value={tarihStr} />
             <div className="divide-y divide-slate-100">
               <div className="hidden grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5.5rem_5.5rem_5.5rem_minmax(0,10rem)_8rem] gap-2 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500 lg:grid">

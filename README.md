@@ -27,7 +27,7 @@ npm run dev                       # http://localhost:3000  ·  admin@firma.local
 npm test          # birim testleri (para/KDV, lisans imzası, poz, keşif ağacı)
 npm run typecheck
 ```
-Uçtan uca testler: `tests/e2e/faz1.e2e.js` ve `tests/e2e/faz2.e2e.js` (kullanım dosya başında).
+Uçtan uca testler: `tests/e2e/faz1.e2e.js`, `faz2`, `faz3a`, `faz3b` (kullanım dosya başında).
 Dokümanlar varsayılan olarak `./depo` klasörüne yazılır (`DOSYA_DIZINI` ile değiştirilebilir; Docker'da kalıcı volume).
 
 ## Müşteriye kurulum (Docker)
@@ -40,3 +40,9 @@ Lisans dosyası arayüzden yüklenir. Paket yükseltmek (ör. 10 → 20 kullanı
 ## Güvenlik notları
 - `keys/lisans_private.pem` yalnızca bizde durur, `.gitignore` ile repoya girmesi engellenmiştir. **Yedekleyin.** Kaybolursa mevcut müşterilere yeni lisans üretilemez.
 - Lisans değerleri her zaman imzalı içerikten okunur. Veritabanında elle yapılan değişiklikler etkisizdir.
+
+## Telefonda kullanım (çevrimdışı)
+- Tarayıcıda açıp **Ana ekrana ekle** (Android Chrome: menü → "Uygulamayı yükle"; iPhone Safari: Paylaş → "Ana Ekrana Ekle").
+- İnternet varken açılan saha sayfaları (puantaj, ekipman, taşeron, beton, demir, bims, imalat) internetsiz de açılır.
+- İnternet yokken kaydedilenler telefonda bekler, bağlantı gelince otomatik gönderilir; aynı kayıt iki kez uygulanmaz.
+- Not: servis çalışanı yalnızca **HTTPS** veya `localhost` üzerinde çalışır; şantiyede kullanım için sunucu HTTPS ile yayınlanmalıdır.

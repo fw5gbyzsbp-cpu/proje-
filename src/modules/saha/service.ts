@@ -73,3 +73,13 @@ export function aktifPersonelKosulu(tarih: Date): Prisma.PersonelWhereInput {
     ],
   };
 }
+
+/** Projenin geçerli bütçe revizyonlarındaki (grup olmayan) keşif kalemleri — saha kayıtlarını kaleme bağlamak için */
+export async function butceKalemleri(projeId: string) {
+  const kalemler = await prisma.kesifKalemi.findMany({
+    where: { grup: false, revizyon: { gecerliButce: true, kesif: { projeId } } },
+    select: { id: true, pozNo: true, tanim: true, birim: true, miktar: true, revizyon: { select: { kesif: { select: { ad: true } } } } },
+    orderBy: [{ revizyonId: "asc" }, { siraNo: "asc" }],
+  });
+  return kalemler.map((k) => ({ id: k.id, birim: k.birim, miktar: k.miktar, tanim: k.tanim, pozNo: k.pozNo, ad: `${k.pozNo ? `${k.pozNo} · ` : ""}${k.tanim}` }));
+}

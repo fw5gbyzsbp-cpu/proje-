@@ -71,7 +71,7 @@ export default async function Puantaj({ params, searchParams }: { params: Promis
             </div>
           )}
           <Kart govdeSinifi="p-0 sm:p-0">
-            <EylemFormu eylem={puantajKaydet}>
+            <EylemFormu eylem={puantajKaydet} cevrimdisi={{ eylem: "puantajKaydet", etiket: `Puantaj ${tarihStr}` }}>
               <input type="hidden" name="projeId" value={projeId} /><input type="hidden" name="tarih" value={tarihStr} />
               <div id="puantaj-satirlar" className="divide-y divide-slate-100">
                 <div className="hidden grid-cols-[minmax(0,1fr)_9rem_5rem_6rem_minmax(0,12rem)_8rem] gap-3 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500 md:grid">

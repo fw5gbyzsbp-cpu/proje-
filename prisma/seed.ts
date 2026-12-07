@@ -123,6 +123,7 @@ async function demo() {
 
 /** Saha demo: kadrolu ve taşeron personeli, ekipmanlar */
 async function demoSaha() {
+  await demoDuvarMalzemeleri();
   if (await prisma.personel.count()) return;
   const meslek = async (ad: string) => (await prisma.meslek.findUniqueOrThrow({ where: { ad } })).id;
   const taseron = await prisma.cari.findFirstOrThrow({ where: { tipler: { has: "TASERON" } } });
@@ -156,6 +157,7 @@ async function demoSaha() {
     ],
   });
   console.log("✔ Demo personel (9) ve ekipman (3) oluşturuldu.");
+  await demoDuvarMalzemeleri();
 }
 
 /** Teklif aşamasındaki ikinci demo proje: keşif (teklif maliyeti) + dolaylı maliyet planı */
@@ -200,3 +202,18 @@ async function demoTeklif() {
 }
 
 main().finally(() => prisma.$disconnect());
+
+/** Bims / tuğla / gazbeton kartları (palet içeriği ve m² sarfiyatı ile) */
+async function demoDuvarMalzemeleri() {
+  const grup = await prisma.malzemeGrubu.upsert({ where: { ad: "Duvar Malzemeleri" }, create: { ad: "Duvar Malzemeleri" }, update: {} });
+  const liste: [string, string, number, number][] = [
+    ["DUV-BIMS-19", "Bims blok 19'luk", 120, 10],
+    ["DUV-BIMS-13", "Bims blok 13,5'luk", 160, 10],
+    ["DUV-BIMS-10", "Bims blok 10'luk", 200, 10],
+    ["DUV-TUG-85", "Tuğla 8,5'luk (yatay delikli)", 300, 25],
+    ["DUV-GAZ-20", "Gazbeton 20'lik", 60, 8],
+  ];
+  for (const [kod, ad, palet, m2] of liste) {
+    await prisma.malzeme.upsert({ where: { kod }, create: { kod, ad, grupId: grup.id, birim: "ADET", paletIcerigi: palet, m2BasinaAdet: m2 }, update: {} });
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "İnşaat ERP",
+  "short_name": "İnşaat ERP",
+  "description": "Keşif, teklif, saha, satın alma ve hakediş yönetimi",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "/icons/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

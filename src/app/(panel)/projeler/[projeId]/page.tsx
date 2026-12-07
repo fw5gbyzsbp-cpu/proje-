@@ -45,7 +45,10 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/puantaj`, ad: "Günlük Puantaj", ikon: HardHat, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/ekipman`, ad: "Ekipman Puantajı", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/taseron`, ad: "Taşeron Puantajı", ikon: Users, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
-    { href: "#", ad: "Beton / Demir / Bims", ikon: Truck, aktif: false },
+    { href: `/projeler/${projeId}/beton`, ad: "Beton Girişi", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
+    { href: `/projeler/${projeId}/demir`, ad: "Demir Girişi", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
+    { href: `/projeler/${projeId}/duvar`, ad: "Bims / Tuğla", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
+    { href: `/projeler/${projeId}/imalat`, ad: "İmalat / İlerleme", ikon: ListChecks, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: "#", ad: "Günlük Rapor", ikon: ClipboardList, aktif: false },
   ];
 

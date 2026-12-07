@@ -3,6 +3,7 @@ import { createContext, startTransition, useActionState, useCallback, useContext
 import clsx from "clsx";
 import type { EylemSonucu } from "@/lib/eylem";
 import { butonSinifi, type ButonTuru } from "./ui";
+import { kuyrugaEkle } from "@/offline/kuyruk";
 
 type Eylem = (onceki: EylemSonucu, fd: FormData) => Promise<EylemSonucu>;
 
@@ -15,24 +16,46 @@ const BeklemeBaglami = createContext(false);
  * sifirla=true → yalnızca BAŞARILI kayıttan sonra form temizlenir.
  */
 export function EylemFormu({
-  eylem, children, className, sifirla, onay, mesajGizle, kapatDetails,
+  eylem, children, className, sifirla, temizle, onay, mesajGizle, kapatDetails, cevrimdisi,
 }: {
   eylem: Eylem; children: ReactNode; className?: string; sifirla?: boolean; onay?: string; mesajGizle?: boolean; kapatDetails?: boolean;
+  /** Başarılı kayıttan sonra yalnızca bu alanları temizle (ör. art arda mikser girişi) */
+  temizle?: string[];
+  /** İnternet yokken kaydı telefonda sakla, internet gelince gönder (yalnızca saha formları) */
+  cevrimdisi?: { eylem: string; etiket: string };
 }) {
   // Bildirim, sonuç döner dönmez gönderilir: başarıdan sonra sayfa yenilenip
   // form ekrandan kalksa bile (ör. "Onayla" butonu kaybolunca) mesaj görünür.
   const sarili = useCallback(async (onceki: EylemSonucu, fd: FormData) => {
-    const r = await eylem(onceki, fd);
+    const kuyruga = async (): Promise<EylemSonucu> => {
+      await kuyrugaEkle(cevrimdisi!.eylem, cevrimdisi!.etiket, fd);
+      const r = { ok: true, mesaj: "İnternet yok: kayıt telefonda saklandı, bağlantı gelince otomatik gönderilecek.", zaman: Date.now() };
+      window.dispatchEvent(new CustomEvent("erp-bildirim", { detail: { mesaj: r.mesaj, zaman: r.zaman } }));
+      return r;
+    };
+    if (cevrimdisi && typeof navigator !== "undefined" && !navigator.onLine) return kuyruga();
+    let r: EylemSonucu;
+    try {
+      r = await eylem(onceki, fd);
+    } catch (e) {
+      // Bağlantı istek sırasında koptuysa kuyruğa al; diğer hatalar olduğu gibi
+      if (cevrimdisi && (!navigator.onLine || e instanceof TypeError)) return kuyruga();
+      throw e;
+    }
     if (r?.ok && r.mesaj) window.dispatchEvent(new CustomEvent("erp-bildirim", { detail: { mesaj: r.mesaj, zaman: r.zaman ?? Date.now() } }));
     return r;
-  }, [eylem]);
+  }, [eylem, cevrimdisi]);
   const [durum, formEylemi, bekliyor] = useActionState(sarili, { ok: false });
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (!durum.ok || !durum.zaman) return;
     if (sifirla) ref.current?.reset();
+    if (temizle && ref.current) {
+      for (const ad of temizle) ref.current.querySelectorAll<HTMLInputElement>(`[name="${ad}"]`).forEach((el) => { el.value = ""; });
+      ref.current.querySelector<HTMLInputElement>(`[name="${temizle[0]}"]`)?.focus();
+    }
     if (kapatDetails) ref.current?.closest("details")?.removeAttribute("open");
-  }, [durum, sifirla, kapatDetails]);
+  }, [durum, sifirla, temizle, kapatDetails]);
 
   const gonder = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

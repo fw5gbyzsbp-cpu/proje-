@@ -5,6 +5,8 @@ import { cikisEylemi } from "@/modules/auth/actions";
 import { prisma } from "@/lib/prisma";
 import { LogOut } from "lucide-react";
 import { Bildirimler } from "@/components/bildirim";
+import { CevrimdisiDurum } from "@/offline/CevrimdisiDurum";
+import { SwKayit } from "@/offline/SwKayit";
 import type { Yetki } from "@/modules/yetki/katalog";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +65,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         }
       />
       <div className="min-w-0 lg:pl-64">
+        <SwKayit />
+        <CevrimdisiDurum />
         {!lisans.yazilabilir && (
           <div className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white">
             {lisans.mesaj} {lisans.kod !== "SURESI_DOLMUS" && "Kayıt girişi kapalı."}{" "}

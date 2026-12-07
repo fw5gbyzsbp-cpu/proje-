@@ -56,7 +56,7 @@ export default async function TaseronPuantaji({ params, searchParams }: { params
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Kart baslik="İşçilik puantajı (adam-gün)" aciklama="Örn. “Usta Kaba İnşaat — Kalıpçı — 8 kişi — tam gün”">
-          <EylemFormu eylem={taseronIscilikKaydet} sifirla className="grid gap-3 sm:grid-cols-2">
+          <EylemFormu eylem={taseronIscilikKaydet} cevrimdisi={{ eylem: "taseronIscilikKaydet", etiket: `Taşeron işçilik ${tarihStr}` }} sifirla className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="projeId" value={projeId} /><input type="hidden" name="tarih" value={tarihStr} />
             <Alan etiket="Taşeron" zorunlu className="sm:col-span-2">{taseronSecimi}</Alan>
             <Alan etiket="Meslek / ekip"><Secim name="meslekId"><option value="">—</option>{meslekler.map((m) => <option key={m.id} value={m.id}>{m.ad}</option>)}</Secim></Alan>
@@ -86,7 +86,7 @@ export default async function TaseronPuantaji({ params, searchParams }: { params
         </Kart>
 
         <Kart baslik="Kesinti puantajı" aciklama="Yemek, konaklama, ceza, verilen malzeme… ilk taşeron hakedişinden düşülür.">
-          <EylemFormu eylem={kesintiKaydet} sifirla className="grid gap-3 sm:grid-cols-2">
+          <EylemFormu eylem={kesintiKaydet} cevrimdisi={{ eylem: "kesintiKaydet", etiket: `Taşeron kesinti ${tarihStr}` }} sifirla className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="projeId" value={projeId} /><input type="hidden" name="tarih" value={tarihStr} />
             <Alan etiket="Taşeron" zorunlu className="sm:col-span-2">{taseronSecimi}</Alan>
             <Alan etiket="Kesinti türü"><Secim name="tip">{Object.entries(KESINTI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Secim></Alan>

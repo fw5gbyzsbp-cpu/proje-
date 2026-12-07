@@ -5,6 +5,7 @@ import { girisEylemi } from "@/modules/auth/actions";
 import { EylemFormu, GonderButonu } from "@/components/form";
 import { Alan, Girdi } from "@/components/ui";
 import { prisma } from "@/lib/prisma";
+import { SwKayit } from "@/offline/SwKayit";
 
 export const metadata = { title: "Giriş" };
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function GirisSayfasi() {
   const ayar = await prisma.sirketAyarlari.findUnique({ where: { id: 1 } });
   return (
     <div className="grid min-h-dvh place-items-center bg-slate-900 px-4">
+      <SwKayit temizle />
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="grid size-12 place-items-center rounded-xl bg-marka-600 text-white"><HardHat className="size-7" /></div>
