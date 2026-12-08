@@ -3,3 +3,4 @@ windows/*.bat -text
 windows/*.txt -text
 /WINDOWS-*.bat -text
 /WINDOWS-*.txt -text
+windows/*.ico binary

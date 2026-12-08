@@ -7,6 +7,19 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $PROJE = (Get-Location).Path
 $PG_SUPER_SIFRE = "erp_kurulum_2026"  # yalnizca yukleyici icin; uygulama kendi veritabanini kullanir
 
+# --- Uygulamayi tarayici sekmesi yerine kendi penceresinde ac (Edge/Chrome uygulama modu) ---
+$UygulamaAcBlok = {
+  param($url)
+  $adaylar = @(
+    "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+    "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+    "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
+  )
+  $exe = $adaylar | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+  if ($exe) { Start-Process $exe -ArgumentList "--app=$url", "--window-size=1366,860" } else { Start-Process $url }
+}
 function Adim($m) { Write-Host ""; Write-Host ">> $m" -ForegroundColor Cyan }
 function Tamam($m) { Write-Host "OK  $m" -ForegroundColor Green }
 function Hata($m) { Write-Host ""; Write-Host "HATA: $m" -ForegroundColor Red; Read-Host "Kapatmak icin Enter"; exit 1 }
@@ -119,12 +132,25 @@ if ($PS -eq "DOLU") { Hata "3000-3010 arasi portlarin hepsi dolu. Bilgisayari ye
 if ($PS -like "ACIK:*") {
   $p = $PS.Substring(5)
   Write-Host "Uygulama zaten calisiyor: http://localhost:$p" -ForegroundColor Green
-  Start-Process "http://localhost:$p"
+  & $UygulamaAcBlok "http://localhost:$p"
   Read-Host "Kapatmak icin Enter"
   exit 0
 }
 $UPORT = $PS
 if ($UPORT -ne "3000") { Write-Host "Not: 3000 portu baska bir programda; uygulama http://localhost:$UPORT adresinde acilacak." -ForegroundColor Yellow }
+# --- Masaustune "Insaat ERP" simgesi ---
+try {
+  $masaustu = [Environment]::GetFolderPath("Desktop")
+  $ws = New-Object -ComObject WScript.Shell
+  $k = $ws.CreateShortcut((Join-Path $masaustu "İnşaat ERP.lnk"))
+  $k.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+  $k.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File `"$PROJE\windows\BASLAT.ps1`""
+  $k.WorkingDirectory = $PROJE
+  $k.IconLocation = "$PROJE\windows\ikon.ico"
+  $k.Description = "İnşaat ERP"
+  $k.Save()
+  Tamam "Masaustune 'Insaat ERP' simgesi eklendi"
+} catch { Write-Host "Not: masaustu simgesi olusturulamadi ($_)" -ForegroundColor Yellow }
 Start-Process explorer.exe (Join-Path $PROJE "lisanslar")
-Start-Job -ArgumentList $UPORT { param($p) Start-Sleep 10; Start-Process "http://localhost:$p" } | Out-Null
+Start-Job -ArgumentList "http://localhost:$UPORT" -ScriptBlock $UygulamaAcBlok -InitializationScript { Start-Sleep 10 } | Out-Null
 & npm.cmd run dev -- -p $UPORT

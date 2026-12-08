@@ -9,7 +9,11 @@
    - "Degisiklik yapmasina izin veriyor musunuz?" -> "Evet".
    Ilk kurulum 10-15 dakika surer (internet gerekli). Sonunda tarayici acilir.
 4) Giris: admin@firma.local / Admin12345
-5) Sonraki gunler: WINDOWS-BASLAT.bat (siyah pencere acik kaldigi surece calisir).
+5) Kurulum masaustune "Insaat ERP" simgesi koyar. Sonraki gunler bu simgeye
+   cift tiklayin: program tarayici sekmesi degil, kendi penceresinde acilir.
+   Gorev cubugunda kucuk bir mavi pencere de acilir; o program motorudur,
+   KAPATMAYIN (kapatirsaniz program durur). Isiniz bitince onu kapatabilirsiniz.
+   Ipucu: acilan pencerenin gorev cubugu simgesine sag tik -> "Gorev cubuguna sabitle".
 
 Telefonda denemek icin: windows klasorundeki TELEFON.bat
 Ayrintilar: windows\OKU-BENI.txt

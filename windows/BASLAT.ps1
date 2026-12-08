@@ -6,6 +6,19 @@ $PGBIN = "C:\Program Files\PostgreSQL\16\bin"
 $PGDATA = "$env:PUBLIC\InsaatERP\veritabani"
 & "$PGBIN\pg_ctl.exe" -D $PGDATA status *> $null
 if ($LASTEXITCODE -ne 0) { & "$PGBIN\pg_ctl.exe" -D $PGDATA -o "-p 5433" -l "$PGDATA\sunucu.log" -w start }
+# --- Uygulamayi tarayici sekmesi yerine kendi penceresinde ac (Edge/Chrome uygulama modu) ---
+$UygulamaAcBlok = {
+  param($url)
+  $adaylar = @(
+    "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+    "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+    "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
+  )
+  $exe = $adaylar | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+  if ($exe) { Start-Process $exe -ArgumentList "--app=$url", "--window-size=1366,860" } else { Start-Process $url }
+}
 function Hata($m) { Write-Host "HATA: $m" -ForegroundColor Red; Read-Host "Kapatmak icin Enter"; exit 1 }
 # --- Port: uygulama zaten açıksa onu kullan, 3000 doluysa sonraki boş port ---
 function Bizim-Uygulama($p) {
@@ -22,13 +35,13 @@ if ($PS -eq "DOLU") { Hata "3000-3010 arasi portlarin hepsi dolu. Bilgisayari ye
 if ($PS -like "ACIK:*") {
   $p = $PS.Substring(5)
   Write-Host "Uygulama zaten calisiyor: http://localhost:$p" -ForegroundColor Green
-  Start-Process "http://localhost:$p"
-  Read-Host "Kapatmak icin Enter"
+  & $UygulamaAcBlok "http://localhost:$p"
+  Start-Sleep 2
   exit 0
 }
 $UPORT = $PS
 if ($UPORT -ne "3000") { Write-Host "Not: 3000 portu baska bir programda; uygulama http://localhost:$UPORT adresinde acilacak." -ForegroundColor Yellow }
 & npx.cmd prisma migrate deploy | Out-Null
-Write-Host "http://localhost:$UPORT aciliyor... (durdurmak icin bu pencereyi kapatin)" -ForegroundColor Cyan
-Start-Job -ArgumentList $UPORT { param($p) Start-Sleep 8; Start-Process "http://localhost:$p" } | Out-Null
+Write-Host "http://localhost:$UPORT aciliyor... (BU PENCEREYI KAPATMAYIN, kucultebilirsiniz; kapatirsaniz program durur)" -ForegroundColor Cyan
+Start-Job -ArgumentList "http://localhost:$UPORT" -ScriptBlock $UygulamaAcBlok -InitializationScript { Start-Sleep 8 } | Out-Null
 & npm.cmd run dev -- -p $UPORT
