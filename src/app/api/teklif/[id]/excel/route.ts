@@ -30,7 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sirket = await prisma.sirketAyarlari.findUnique({ where: { id: 1 } });
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = sirket?.unvan ?? "İnşaat ERP";
+  wb.creator = sirket?.unvan ?? "Kalibre";
   wb.created = new Date();
   const tarih = (x: Date | null) => (x ? x.toLocaleDateString("tr-TR", { timeZone: "UTC" }) : "—");
 

@@ -25,7 +25,7 @@ function Tamam($m) { Write-Host "OK  $m" -ForegroundColor Green }
 function Hata($m) { Write-Host ""; Write-Host "HATA: $m" -ForegroundColor Red; Read-Host "Kapatmak icin Enter"; exit 1 }
 # --- Port: uygulama zaten açıksa onu kullan, 3000 doluysa sonraki boş port ---
 function Bizim-Uygulama($p) {
-  try { $r = Invoke-WebRequest -Uri "http://localhost:$p/manifest.webmanifest" -UseBasicParsing -TimeoutSec 3; return ($r.Content -match "İnşaat ERP") } catch { return $false }
+  try { $r = Invoke-WebRequest -Uri "http://localhost:$p/manifest.webmanifest" -UseBasicParsing -TimeoutSec 3; return ($r.Content -match "Kalibre|İnşaat ERP") } catch { return $false }
 }
 function Port-Bos($p) { -not (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
 function Uygulama-Portu {
@@ -142,14 +142,15 @@ if ($UPORT -ne "3000") { Write-Host "Not: 3000 portu baska bir programda; uygula
 try {
   $masaustu = [Environment]::GetFolderPath("Desktop")
   $ws = New-Object -ComObject WScript.Shell
-  $k = $ws.CreateShortcut((Join-Path $masaustu "İnşaat ERP.lnk"))
+  Remove-Item -LiteralPath (Join-Path $masaustu "İnşaat ERP.lnk") -ErrorAction SilentlyContinue
+  $k = $ws.CreateShortcut((Join-Path $masaustu "Kalibre.lnk"))
   $k.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
   $k.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File `"$PROJE\windows\BASLAT.ps1`""
   $k.WorkingDirectory = $PROJE
   $k.IconLocation = "$PROJE\windows\ikon.ico"
-  $k.Description = "İnşaat ERP"
+  $k.Description = "Kalibre İnşaat Yönetim Sistemi"
   $k.Save()
-  Tamam "Masaustune 'Insaat ERP' simgesi eklendi"
+  Tamam "Masaustune 'Kalibre' simgesi eklendi"
 } catch { Write-Host "Not: masaustu simgesi olusturulamadi ($_)" -ForegroundColor Yellow }
 Start-Process explorer.exe (Join-Path $PROJE "lisanslar")
 Start-Job -ArgumentList "http://localhost:$UPORT" -ScriptBlock $UygulamaAcBlok -InitializationScript { Start-Sleep 10 } | Out-Null

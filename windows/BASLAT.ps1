@@ -22,7 +22,7 @@ $UygulamaAcBlok = {
 function Hata($m) { Write-Host "HATA: $m" -ForegroundColor Red; Read-Host "Kapatmak icin Enter"; exit 1 }
 # --- Port: uygulama zaten açıksa onu kullan, 3000 doluysa sonraki boş port ---
 function Bizim-Uygulama($p) {
-  try { $r = Invoke-WebRequest -Uri "http://localhost:$p/manifest.webmanifest" -UseBasicParsing -TimeoutSec 3; return ($r.Content -match "İnşaat ERP") } catch { return $false }
+  try { $r = Invoke-WebRequest -Uri "http://localhost:$p/manifest.webmanifest" -UseBasicParsing -TimeoutSec 3; return ($r.Content -match "Kalibre|İnşaat ERP") } catch { return $false }
 }
 function Port-Bos($p) { -not (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
 function Uygulama-Portu {

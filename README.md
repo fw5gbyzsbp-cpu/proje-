@@ -1,4 +1,4 @@
-# İnşaat ERP
+# Kalibre — İnşaat Yönetim Sistemi
 
 Keşif, bütçe, saha operasyonları, satın alma, hakediş ve raporlamayı tek çatıda toplayan inşaat proje yönetim sistemi.
 Mimari ve yol haritası: [`docs/MIMARI.md`](docs/MIMARI.md)

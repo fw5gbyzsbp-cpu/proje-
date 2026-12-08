@@ -94,7 +94,7 @@ port_bos_mu() { ! lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
 # Bu portta bizim uygulamamız mı çalışıyor?
 # (manifest dosyası veritabanından bağımsızdır: uygulama hata verse bile tanınır)
-bizim_uygulama_mi() { curl -s --max-time 3 "http://localhost:$1/manifest.webmanifest" 2>/dev/null | grep -q "İnşaat ERP"; }
+bizim_uygulama_mi() { curl -s --max-time 3 "http://localhost:$1/manifest.webmanifest" 2>/dev/null | grep -qE "Kalibre|İnşaat ERP"; }
 
 # Uygulama portu: 3000 boşsa 3000, uygulamamız zaten açıksa "ACIK:<port>", değilse ilk boş port (3001…3010)
 uygulama_portu() {

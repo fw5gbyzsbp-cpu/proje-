@@ -1,4 +1,4 @@
-﻿INSAAT ERP - WINDOWS KURULUMU (WhatsApp ile gelen dosya)
+﻿KALIBRE INSAAT YONETIM SISTEMI - WINDOWS KURULUMU (WhatsApp ile gelen dosya)
 
 1) WhatsApp'tan gelen zip dosyasini indirin (Indirilenler klasorune iner).
 2) Zip'e SAG TIKLAYIN -> "Tumunu ayikla".
@@ -9,7 +9,7 @@
    - "Degisiklik yapmasina izin veriyor musunuz?" -> "Evet".
    Ilk kurulum 10-15 dakika surer (internet gerekli). Sonunda tarayici acilir.
 4) Giris: admin@firma.local / Admin12345
-5) Kurulum masaustune "Insaat ERP" simgesi koyar. Sonraki gunler bu simgeye
+5) Kurulum masaustune "Kalibre" simgesi koyar. Sonraki gunler bu simgeye
    cift tiklayin: program tarayici sekmesi degil, kendi penceresinde acilir.
    Gorev cubugunda kucuk bir mavi pencere de acilir; o program motorudur,
    KAPATMAYIN (kapatirsaniz program durur). Isiniz bitince onu kapatabilirsiniz.

@@ -1,9 +1,9 @@
-/* İnşaat ERP servis çalışanı
+/* Kalibre servis çalışanı
  * - /_next/static: önce önbellek (sürümlü dosyalar)
  * - Sayfalar (HTML ve RSC): önce ağ, ağ yoksa son kaydedilen hali, o da yoksa /cevrimdisi
  * - /api ve POST istekleri (kayıtlar) önbelleğe ALINMAZ; çevrimdışı kayıtlar uygulamadaki kuyrukta bekler
  */
-const SURUM = "v3";
+const SURUM = "v4";
 const STATIK = `erp-statik-${SURUM}`;
 const SAYFA = `erp-sayfalar-${SURUM}`;
 const CEVRIMDISI = "/cevrimdisi";
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (e) => {
   // Yalnızca adında sürüm parmak izi olan dosyalar (üretim derlemesi) "önce önbellek":
   // geliştirme modunda dosya adları değişmez, eski kodu vermemek için onlara hiç dokunulmaz.
   const parmakIzli = /[-./][0-9a-f]{8,}\.(js|css|woff2?)$/.test(url.pathname) || url.pathname.startsWith("/_next/static/media/");
-  if ((url.pathname.startsWith("/_next/static/") && parmakIzli) || url.pathname.startsWith("/icons/")) {
+  if ((url.pathname.startsWith("/_next/static/") && parmakIzli) || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/marka/")) {
     e.respondWith(caches.open(STATIK).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) { const kopya = r.clone(); e.waitUntil(c.put(req, kopya)); } return r; })));
     return;
   }

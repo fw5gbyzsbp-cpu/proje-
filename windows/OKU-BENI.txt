@@ -1,4 +1,4 @@
-﻿INSAAT ERP - WINDOWS'TA DENEME
+﻿KALIBRE - WINDOWS'TA DENEME
 
 1) Zip dosyasina SAG TIKLAYIN -> "Tumunu ayikla" -> "Ayikla".
    (Zip'in icinden calistirmayin, once mutlaka ayiklayin.)
@@ -19,6 +19,6 @@ ONEMLI: keys\lisans_private.pem dosyasini yedekleyin.
    windows -> TELEFON.bat. Ekranda https://....trycloudflare.com adresi ve karekod cikar.
    iPhone: Kamera ile karekodu okutun veya adresi Safari'de acin ->
            alttaki Paylas dugmesi -> "Ana Ekrana Ekle" -> Ekle.
-   Ana ekrandaki "Insaat ERP" simgesinden acin ve TEKRAR giris yapin
+   Ana ekrandaki "Kalibre" simgesinden acin ve TEKRAR giris yapin
    (iPhone ana ekran uygulamasi Safari'den ayri hafiza kullanir).
    Pencere acik kaldigi surece calisir; adres her baslatmada degisir.

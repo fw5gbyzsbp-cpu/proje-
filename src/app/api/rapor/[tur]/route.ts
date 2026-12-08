@@ -24,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tur: str
   const sutunlar = tanim.sutunlar.filter((s) => fiyatGoster || !s.fiyat);
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = sirket?.unvan ?? "İnşaat ERP";
+  wb.creator = sirket?.unvan ?? "Kalibre";
   const ws = wb.addWorksheet(tanim.baslik.slice(0, 31), { pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 }, views: [{ state: "frozen", ySplit: 6 }] });
   const son = kolon(sutunlar.length);
   ws.columns = sutunlar.map((s) => ({ width: s.genislik ?? 14 }));
