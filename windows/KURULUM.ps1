@@ -46,6 +46,15 @@ if ($PROJE -like "*\AppData\Local\Temp\*" -or $PROJE -like "*.zip*") {
 # WhatsApp/e-posta/internetten gelen dosyalardaki "indirildi" isaretini kaldir
 Get-ChildItem -LiteralPath $PROJE -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("node_modules",".next") } | ForEach-Object { if ($_.PSIsContainer) { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -ErrorAction SilentlyContinue } else { $_ } } | Unblock-File -ErrorAction SilentlyContinue
 
+if ($PROJE -like "*\OneDrive*") {
+  Write-Host ""
+  Write-Host "UYARI: Program OneDrive klasorunde ($PROJE)." -ForegroundColor Yellow
+  Write-Host "OneDrive binlerce dosyayi buluta yuklemeye calisir; kurulum yavaslar ve hata verebilir." -ForegroundColor Yellow
+  Write-Host "Onerilen: klasoru C:\InsaatERP altina tasiyip WINDOWS-KURULUM.bat'i oradan calistirmak." -ForegroundColor Yellow
+  Write-Host "Yine de devam etmek icin Enter'a basin." -ForegroundColor Yellow
+  Read-Host | Out-Null
+}
+
 Adim "1/7 winget kontrol ediliyor"
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
   Hata "winget bulunamadi. Microsoft Store'dan 'Uygulama Yukleyicisi' (App Installer) uygulamasini guncelleyip tekrar deneyin."
@@ -122,8 +131,21 @@ $envIcerik = (Get-Content ".env" -Raw) -replace 'DATABASE_URL=.*', "DATABASE_URL
 Tamam "Veritabani hazir ($PGDATA, port $PGPORT)"
 
 Adim "5/7 Uygulama paketleri kuruluyor (birkac dakika)"
-Calistir "npm.cmd" @("install","--no-fund","--no-audit")
-Calistir "npx.cmd" @("prisma","generate")
+# Internet anlik koparsa (DNS / EAI_AGAIN) 4 kez dene
+function Tekrar-Dene($ad, $dosya, $argumanlar) {
+  for ($i = 1; $i -le 4; $i++) {
+    & $dosya @argumanlar
+    if ($LASTEXITCODE -eq 0) { return }
+    if ($i -lt 4) {
+      Write-Host ""
+      Write-Host "$ad basarisiz (deneme $i/4). Internet baglantisi kontrol ediliyor, 15 sn sonra tekrar denenecek..." -ForegroundColor Yellow
+      Start-Sleep 15
+    }
+  }
+  Hata "$ad 4 denemede de basarisiz. Internet baglantinizi kontrol edin (Wi-Fi / modem), sonra WINDOWS-KURULUM.bat'i tekrar calistirin."
+}
+Tekrar-Dene "Paket indirme" "npm.cmd" @("install","--no-fund","--no-audit")
+Tekrar-Dene "Prisma bileseni indirme" "npx.cmd" @("prisma","generate")
 Tamam "Paketler kuruldu"
 
 Adim "6/7 Tablolar, demo veri ve lisans"
