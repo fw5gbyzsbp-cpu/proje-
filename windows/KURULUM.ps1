@@ -30,6 +30,9 @@ if ($PROJE -like "*\AppData\Local\Temp\*" -or $PROJE -like "*.zip*") {
   Hata "Zip dosyasinin ICINDEN calistiriyorsunuz. Zip'e sag tiklayin -> 'Tumunu ayikla' -> acilan klasordeki windows\KURULUM.bat"
 }
 
+# WhatsApp/e-posta/internetten gelen dosyalardaki "indirildi" isaretini kaldir
+Get-ChildItem -LiteralPath $PROJE -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @("node_modules",".next") } | ForEach-Object { if ($_.PSIsContainer) { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -ErrorAction SilentlyContinue } else { $_ } } | Unblock-File -ErrorAction SilentlyContinue
+
 Adim "1/7 winget kontrol ediliyor"
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
   Hata "winget bulunamadi. Microsoft Store'dan 'Uygulama Yukleyicisi' (App Installer) uygulamasini guncelleyip tekrar deneyin."

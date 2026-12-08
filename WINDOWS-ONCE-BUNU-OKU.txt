@@ -1,0 +1,15 @@
+﻿INSAAT ERP - WINDOWS KURULUMU (WhatsApp ile gelen dosya)
+
+1) WhatsApp'tan gelen zip dosyasini indirin (Indirilenler klasorune iner).
+2) Zip'e SAG TIKLAYIN -> "Tumunu ayikla".
+   Hedef olarak  C:\InsaatERP  yazin -> "Ayikla".
+   (Masaustu/Belgeler OneDrive'a bagliysa sorun cikabilir, C:\ en guvenlisi.)
+3) Acilan klasorde  WINDOWS-KURULUM.bat  dosyasina CIFT TIKLAYIN.
+   - "Windows bilgisayarinizi korudu" cikarsa: "Ek bilgi" -> "Yine de calistir".
+   - "Degisiklik yapmasina izin veriyor musunuz?" -> "Evet".
+   Ilk kurulum 10-15 dakika surer (internet gerekli). Sonunda tarayici acilir.
+4) Giris: admin@firma.local / Admin12345
+5) Sonraki gunler: WINDOWS-BASLAT.bat (siyah pencere acik kaldigi surece calisir).
+
+Telefonda denemek icin: windows klasorundeki TELEFON.bat
+Ayrintilar: windows\OKU-BENI.txt
