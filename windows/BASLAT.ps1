@@ -5,7 +5,16 @@ $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Env
 $PGBIN = "C:\Program Files\PostgreSQL\16\bin"
 $PGDATA = "$env:PUBLIC\InsaatERP\veritabani"
 & "$PGBIN\pg_ctl.exe" -D $PGDATA status *> $null
-if ($LASTEXITCODE -ne 0) { & "$PGBIN\pg_ctl.exe" -D $PGDATA -o "-p 5433" -l "$PGDATA\sunucu.log" -w start }
+if ($LASTEXITCODE -ne 0) {
+  # Bilgisayar duzgun kapanmadiysa eski kilit dosyasi kalir ve sunucu acilmaz: temizle
+  $kilit = Join-Path $PGDATA "postmaster.pid"
+  if (Test-Path $kilit) {
+    $eskiPid = (Get-Content $kilit -TotalCount 1).Trim()
+    $calisan = Get-Process -Id $eskiPid -ErrorAction SilentlyContinue
+    if (-not $calisan -or $calisan.ProcessName -ne "postgres") { Remove-Item $kilit -Force -ErrorAction SilentlyContinue }
+  }
+  & "$PGBIN\pg_ctl.exe" -D $PGDATA -o "-p 5433" -l "$PGDATA\sunucu.log" -w -t 40 start
+}
 # --- Uygulamayi tarayici sekmesi yerine kendi penceresinde ac (Edge/Chrome uygulama modu) ---
 $UygulamaAcBlok = {
   param($url)

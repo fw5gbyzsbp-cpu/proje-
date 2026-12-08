@@ -17,7 +17,15 @@ Adim "1/5 Veritabani baslatiliyor"
 $PGBIN = "C:\Program Files\PostgreSQL\16\bin"
 $PGDATA = "$env:PUBLIC\InsaatERP\veritabani"
 & "$PGBIN\pg_ctl.exe" -D $PGDATA status *> $null
-if ($LASTEXITCODE -ne 0) { & "$PGBIN\pg_ctl.exe" -D $PGDATA -o "-p 5433" -l "$PGDATA\sunucu.log" -w start }
+if ($LASTEXITCODE -ne 0) {
+  $kilit = Join-Path $PGDATA "postmaster.pid"
+  if (Test-Path $kilit) {
+    $eskiPid = (Get-Content $kilit -TotalCount 1).Trim()
+    $calisan = Get-Process -Id $eskiPid -ErrorAction SilentlyContinue
+    if (-not $calisan -or $calisan.ProcessName -ne "postgres") { Remove-Item $kilit -Force -ErrorAction SilentlyContinue }
+  }
+  & "$PGBIN\pg_ctl.exe" -D $PGDATA -o "-p 5433" -l "$PGDATA\sunucu.log" -w -t 40 start
+}
 if ($LASTEXITCODE -ne 0) { Hata "Veritabani baslamadi. Ayrinti: $PGDATA\sunucu.log" }
 
 Adim "2/5 Cloudflare tunel araci kontrol ediliyor"

@@ -88,7 +88,14 @@ if (-not (Test-Path "$PGDATA\PG_VERSION")) {
 }
 & "$PGBIN\pg_ctl.exe" -D $PGDATA status *> $null
 if ($LASTEXITCODE -ne 0) {
-  Calistir "$PGBIN\pg_ctl.exe" @("-D", $PGDATA, "-o", "-p $PGPORT", "-l", "$PGDATA\sunucu.log", "-w", "start")
+  # Bilgisayar duzgun kapanmadiysa eski kilit dosyasi kalir ve sunucu acilmaz: temizle
+  $kilit = Join-Path $PGDATA "postmaster.pid"
+  if (Test-Path $kilit) {
+    $eskiPid = (Get-Content $kilit -TotalCount 1).Trim()
+    $calisan = Get-Process -Id $eskiPid -ErrorAction SilentlyContinue
+    if (-not $calisan -or $calisan.ProcessName -ne "postgres") { Remove-Item $kilit -Force -ErrorAction SilentlyContinue }
+  }
+  Calistir "$PGBIN\pg_ctl.exe" @("-D", $PGDATA, "-o", "-p $PGPORT", "-l", "$PGDATA\sunucu.log", "-w", "-t", "40", "start")
 }
 $env:PGPASSWORD = "erp"
 $db = & "$PGBIN\psql.exe" -h localhost -p $PGPORT -U erp -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='insaat_erp'"
