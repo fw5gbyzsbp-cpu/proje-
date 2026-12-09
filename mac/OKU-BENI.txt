@@ -1,33 +1,19 @@
-KALİBRE — MAC KURULUMU (Homebrew / Xcode GEREKMEZ, şifre istemez)
+KALİBRE — MAC
 
-Kurulum BİR KEZ Terminal'den yapılır. Sonra Terminal'e hiç gerek kalmaz:
-Masaüstünde ve Launchpad'de logolu "Kalibre" uygulaması olur.
+1) Kalibre-Mac.zip dosyasına çift tıklayın → "Kalibre" uygulaması çıkar.
+2) Kalibre'yi "Uygulamalar" (Applications) klasörüne sürükleyin.
+   (Finder'da sol menüde "Uygulamalar". Eski bir Kalibre varsa "Değiştir" deyin.)
+3) Uygulamalar'da Kalibre'ye çift tıklayın.
+   Mac "Kalibre açılamadı / doğrulanamadı" derse → "Bitti" / "Tamam" deyin, sonra:
+   Sistem Ayarları → Gizlilik ve Güvenlik → en alta inin → Kalibre için "Yine de Aç"
+   → şifrenizi girin → "Yine de Aç". (Bu yalnızca BİR KEZ sorulur.)
+4) İlk açılışta Kalibre kendini kurar (5-10 dakika, internet gerekli).
+   Sağ üstte adım adım bildirimler görürsünüz; bitince kendiliğinden açılır.
+   Giriş: admin@firma.local / Admin12345   (lisans otomatik yüklenir)
+5) Artık İndirilenler'deki zip'i ve klasörü silebilirsiniz.
+   İpucu: Kalibre'yi Dock'a sürükleyin.
 
-0) Zip'i çift tıklayıp açın. Çıkan "Kalibre" klasörünü kalıcı bir yere taşıyın
-   (ör. Belgeler). Kurulumdan sonra bu klasörü silmeyin/taşımayın.
-
-1) İLK KURULUM (bir kez, 5-10 dakika, internet gerekir):
-   Terminal'i açın: Cmd + Boşluk → "Terminal" → Enter.
-   "bash " yazın (sonunda boşluk), Kalibre klasöründeki mac/KURULUM.command dosyasını
-   Terminal penceresine sürükleyip bırakın, Enter.
-   Bitince Kalibre kendiliğinden açılır. Terminal'i kapatabilirsiniz.
-   Giriş: admin@firma.local / Admin12345
-   Yönetim → Lisans → açılan "lisanslar" klasöründeki .lic dosyasını yükleyin.
-
-2) HER GÜN:
-   Masaüstündeki veya Launchpad'deki "Kalibre" simgesine çift tıklayın.
-   İpucu: simgeyi Dock'a sürükleyin; tek tıkla açılır.
-   Program kendi penceresinde açılır (Chrome/Edge varsa adres çubuğu olmadan;
-   yoksa Safari'de. Safari'de: Dosya → "Dock'a Ekle" ile tam uygulama penceresi olur).
-
-3) KAPATMAK:
-   Launchpad → "Kalibre Kapat". (Mac'i kapatmanız da yeterli.)
-   Pencereyi kapatmak programı durdurmaz; simgeye tekrar basınca anında açılır.
-
-4) TELEFONDA (iPhone) DENEME:
-   "bash " yazıp mac/TELEFON.command dosyasını Terminal'e sürükleyin, Enter.
-   Ekrandaki karekodu iPhone kamerasıyla okutun → Paylaş → "Ana Ekrana Ekle".
-
-Veriler: ~/InsaatERP/veritabani (program klasörünü güncelleseniz de kalır).
-Sorun olursa: ~/InsaatERP/uygulama.log dosyasını gönderin.
-ÖNEMLİ: keys/lisans_private.pem dosyasını yedekleyin.
+KAPATMAK: Launchpad → "Kalibre Kapat" (ya da Mac'i kapatmanız yeterli).
+GÜNCELLEME: Yeni Kalibre'yi yine Uygulamalar'a sürükleyip "Değiştir" deyin; açınca
+            kendini günceller. Verileriniz korunur (~/InsaatERP/veritabani).
+SORUN: ~/InsaatERP/uygulama.log dosyasını gönderin.

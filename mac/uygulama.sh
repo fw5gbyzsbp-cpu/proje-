@@ -10,7 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/ortak.sh"
 PIDDOSYA="$KAYIT_DIZIN/uygulama.pid"
 bildir() { /usr/bin/osascript -e "display notification \"$1\" with title \"Kalibre\"" >/dev/null 2>&1 || true; }
 
-[ -x "$ARACLAR/node/bin/node" ] && [ -d "$PROJE/node_modules" ] || hata "Kurulum tamamlanmamış. Önce Terminal'de bir kez mac/KURULUM.command çalıştırın."
+[ -x "$ARACLAR/node/bin/node" ] && [ -d "$PROJE/node_modules" ] || hata "Kurulum tamamlanmamış. Kalibre'yi kapatıp yeniden açın; kurulum kendiliğinden tamamlanır."
 export PATH="$ARACLAR/node/bin:$PATH"
 
 sunucu_durdur() {

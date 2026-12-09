@@ -1,0 +1,62 @@
+#!/bin/bash
+# Kalibre.app'in kendisi. Program dosyaları uygulamanın içinde gelir; ilk açılışta (ve yeni
+# sürümde) "~/Library/Application Support/Kalibre" altına kurulur. İndirilenler silinebilir.
+KAYNAK="$(cd "$(dirname "$0")/../Resources/kalibre" && pwd)"
+HEDEF="$HOME/Library/Application Support/Kalibre"
+mkdir -p "$HOME/InsaatERP"
+KAYIT="$HOME/InsaatERP/uygulama.log"
+export KALIBRE_UYGULAMA=1
+
+pencere() {  # $1 mesaj, $2 simge (note|caution|stop)
+  /usr/bin/osascript - "$1" "${2:-note}" >/dev/null 2>&1 <<'APPLESCRIPT'
+on run argv
+  set s to item 2 of argv
+  if s is "stop" then
+    display dialog (item 1 of argv) buttons {"Tamam"} default button 1 with title "Kalibre" with icon stop
+  else
+    display dialog (item 1 of argv) buttons {"Tamam"} default button 1 with title "Kalibre" with icon note giving up after 60
+  end if
+end run
+APPLESCRIPT
+}
+
+YENI="$(cat "$KAYNAK/SURUM" 2>/dev/null || echo yok)"
+ESKI="$(cat "$HEDEF/SURUM" 2>/dev/null || echo "")"
+
+# Kurulu ve güncel: doğrudan aç
+if [ "$YENI" = "$ESKI" ] && [ -f "$HEDEF/.next/BUILD_ID" ]; then
+  exec /bin/bash "$HEDEF/mac/uygulama.sh" ac
+fi
+
+# Kurulum sürüyorsa ikinci kez başlatma
+KILIT="$HOME/InsaatERP/kurulum.pid"
+if [ -f "$KILIT" ] && kill -0 "$(cat "$KILIT")" 2>/dev/null; then
+  pencere "Kalibre hâlâ hazırlanıyor. Bittiğinde kendiliğinden açılacak; biraz daha bekleyin."
+  exit 0
+fi
+
+# Program dosyalarını kopyala (araçlar, paketler, ayarlar, anahtarlar, lisanslar ve yüklenen dosyalar korunur)
+mkdir -p "$HEDEF"
+if ! /usr/bin/rsync -a --delete \
+    --exclude node_modules --exclude .next --exclude .araclar --exclude .env \
+    --exclude keys --exclude lisanslar --exclude depo --exclude SURUM \
+    "$KAYNAK/" "$HEDEF/" >>"$KAYIT" 2>&1; then
+  pencere "Kalibre dosyaları kopyalanamadı. Ayrıntı: ~/InsaatERP/uygulama.log" stop
+  exit 1
+fi
+chmod +x "$HEDEF/mac/"*.sh "$HEDEF/mac/"*.command 2>/dev/null
+
+( nohup /bin/bash "$HEDEF/mac/kur.sh" "$YENI" >>"$KAYIT" 2>&1 & )
+
+if [ -z "$ESKI" ]; then
+  pencere "Kalibre ilk kez hazırlanıyor.
+
+Bu işlem 5-10 dakika sürer; internet bağlı kalsın. Sağ üstte adım adım bildirim göreceksiniz.
+
+Bittiğinde Kalibre kendiliğinden açılacak.
+Giriş: admin@firma.local  /  Admin12345"
+else
+  pencere "Kalibre yeni sürüme güncelleniyor (1-3 dakika). Verileriniz korunuyor.
+
+Bittiğinde kendiliğinden açılacak."
+fi
