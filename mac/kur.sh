@@ -21,6 +21,8 @@ bildir "3/5 Veritabanı hazırlanıyor…"
 npx prisma migrate deploy || hata "Veritabanı tabloları oluşturulamadı."
 npm run -s seed -- --demo || hata "Başlangıç verileri yüklenemedi."
 [ -f keys/lisans_private.pem ] || npm run -s lisans:anahtar
+# Açık anahtarı her zaman özel anahtardan yeniden üret (ikisi hiçbir koşulda ayrışmasın)
+node -e "const c=require('crypto'),f=require('fs');f.writeFileSync('keys/lisans_public.pem',c.createPublicKey(c.createPrivateKey(f.readFileSync('keys/lisans_private.pem'))).export({type:'spki',format:'pem'}))" || hata "Lisans anahtarı okunamadı."
 LIC="$(ls lisanslar/*.lic 2>/dev/null | head -1 || true)"
 if [ -z "$LIC" ]; then
   npm run -s lisans:uret -- --musteri "Demo İnşaat" --kullanici 10 --oturum 5 --gun 365
