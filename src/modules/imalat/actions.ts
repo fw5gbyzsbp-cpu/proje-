@@ -18,13 +18,15 @@ export async function imalatEkle(_: EylemSonucu, fd: FormData) {
     const projeId = uuid.parse(o.projeId);
     const u = await islemYetkisi("saha:giris", { projeId });
     const v = z.object({
-      tarih: tarihSema, kesifKalemiId: opsUuid, tanim: opsMetin, birim: z.nativeEnum(Birim).optional(), mahal: opsMetin, taseronCariId: opsUuid,
+      tarih: tarihSema, kesifKalemiId: opsUuid, tanim: opsMetin, birim: z.nativeEnum(Birim).optional(), mahal: opsMetin, taseronCariId: opsUuid, sozlesmeKalemiId: opsUuid,
       miktar: opsSayi({ min: 0 }), olcuAdet: opsSayi({ min: 0 }), olcuEn: opsSayi({ min: 0 }), olcuBoy: opsSayi({ min: 0 }), olcuYukseklik: opsSayi({ min: 0 }), aciklama: opsMetin,
     }).parse(o);
     const kalem = v.kesifKalemiId ? await prisma.kesifKalemi.findUnique({ where: { id: v.kesifKalemiId }, include: { revizyon: { include: { kesif: true } } } }) : null;
     if (kalem && kalem.revizyon.kesif.projeId !== projeId) throw new IslemHatasi("Kalem bu projeye ait değil.");
-    const tanim = kalem?.tanim ?? v.tanim;
-    const birim = kalem?.birim ?? v.birim;
+    const sk = v.sozlesmeKalemiId ? await prisma.sozlesmeKalemi.findUnique({ where: { id: v.sozlesmeKalemiId }, include: { sozlesme: true } }) : null;
+    if (sk && (sk.sozlesme.projeId !== projeId || sk.sozlesme.durum !== "ONAYLANDI")) throw new IslemHatasi("Sözleşme kalemi bu projenin onaylı sözleşmesine ait değil.");
+    const tanim = kalem?.tanim ?? sk?.tanim ?? v.tanim;
+    const birim = kalem?.birim ?? sk?.birim ?? v.birim;
     if (!tanim || !birim) throw new IslemHatasi("Keşif kalemi seçin veya tanım ve birim girin.");
     const olcu = olcuMiktari({ adet: v.olcuAdet, en: v.olcuEn, boy: v.olcuBoy, yukseklik: v.olcuYukseklik });
     const miktar = v.miktar ?? olcu?.toString();
@@ -33,7 +35,8 @@ export async function imalatEkle(_: EylemSonucu, fd: FormData) {
     await sahaTarihKontrol(u, projeId, tarih);
     const k = await prisma.imalatKaydi.create({
       data: {
-        projeId, tarih, kesifKalemiId: kalem?.id ?? null, taseronCariId: v.taseronCariId ?? null, tanim, birim, miktar, mahal: v.mahal ?? null,
+        projeId, tarih, kesifKalemiId: kalem?.id ?? sk?.kesifKalemiId ?? null, sozlesmeKalemiId: sk?.id ?? null,
+        taseronCariId: v.taseronCariId ?? (sk?.sozlesme.tip === "TASERON" ? sk.sozlesme.cariId : null), tanim, birim, miktar, mahal: v.mahal ?? null,
         olcuAdet: v.olcuAdet ?? null, olcuEn: v.olcuEn ?? null, olcuBoy: v.olcuBoy ?? null, olcuYukseklik: v.olcuYukseklik ?? null, aciklama: v.aciklama ?? null, olusturanId: u.id,
       },
     });

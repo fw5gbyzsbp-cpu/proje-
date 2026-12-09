@@ -16,7 +16,14 @@ export default async function Onaylarim() {
   const liste = await bekleyenOnaylar(u);
   const siparisler = await prisma.siparis.findMany({ where: { id: { in: liste.filter((x) => x.belgeTipi === "SIPARIS").map((x) => x.belgeId) } }, select: { id: true, talepId: true } });
   const projeler = await prisma.proje.findMany({ where: { id: { in: liste.map((x) => x.projeId).filter((x): x is string => !!x) } }, select: { id: true, ad: true } });
-  const bag = (x: (typeof liste)[number]) => (x.belgeTipi === "SATIN_ALMA_TALEBI" ? `/satinalma/${x.belgeId}` : x.belgeTipi === "SIPARIS" ? `/satinalma/${siparisler.find((s) => s.id === x.belgeId)?.talepId}` : "#");
+  const hakedisler = await prisma.hakedis.findMany({ where: { id: { in: liste.filter((x) => x.belgeTipi === "HAKEDIS").map((x) => x.belgeId) } }, select: { id: true, sozlesmeId: true } });
+  const bag = (x: (typeof liste)[number]) => {
+    if (x.belgeTipi === "SATIN_ALMA_TALEBI") return `/satinalma/${x.belgeId}`;
+    if (x.belgeTipi === "SIPARIS") return `/satinalma/${siparisler.find((s) => s.id === x.belgeId)?.talepId}`;
+    if (x.belgeTipi === "SOZLESME") return `/sozlesmeler/${x.belgeId}`;
+    if (x.belgeTipi === "HAKEDIS") return `/sozlesmeler/${hakedisler.find((h) => h.id === x.belgeId)?.sozlesmeId}/hakedis/${x.belgeId}`;
+    return "#";
+  };
 
   return (
     <>

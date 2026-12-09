@@ -10,6 +10,8 @@ type Tx = Prisma.TransactionClient;
 export const BELGE_TIPI_AD: Partial<Record<BelgeTipi, string>> = {
   SATIN_ALMA_TALEBI: "Satın alma talebi",
   SIPARIS: "Satın alma siparişi",
+  SOZLESME: "Sözleşme",
+  HAKEDIS: "Hakediş",
 };
 
 /** Belge için geçerli rota: önce projeye özel, sonra genel; tutar aralığına uyan, önceliği yüksek */

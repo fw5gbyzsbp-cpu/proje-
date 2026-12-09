@@ -23,12 +23,13 @@ export default async function Imalat({ params, searchParams }: { params: Promise
   const tarih = tarihDate(tarihStr);
   const { u, proje } = await projeSayfasi(projeId, "saha:giris");
   const sef = projeYetkisiVar(u, projeId, "saha:kilitli-duzenle");
-  const [ayar, kalemler, kayitlar, taseronlar, kumulatif, fisler] = await Promise.all([
+  const [ayar, kalemler, kayitlar, taseronlar, kumulatif, fisler, sozKalemleri] = await Promise.all([
     sahaAyarlari(), butceKalemleri(projeId),
     prisma.imalatKaydi.findMany({ where: { projeId, tarih, deletedAt: null }, include: { taseron: { select: { unvan: true } }, ilerlemeFisi: true }, orderBy: { createdAt: "asc" } }),
     prisma.cari.findMany({ where: { tipler: { has: "TASERON" }, deletedAt: null }, select: { id: true, unvan: true }, orderBy: { unvan: "asc" } }),
     prisma.imalatKaydi.groupBy({ by: ["kesifKalemiId"], where: { projeId, deletedAt: null, kesifKalemiId: { not: null } }, _sum: { miktar: true } }),
     prisma.ilerlemeFisi.findMany({ where: { projeId }, include: { _count: { select: { imalatlar: { where: { deletedAt: null } } } } }, orderBy: { no: "desc" }, take: 10 }),
+    prisma.sozlesmeKalemi.findMany({ where: { sozlesme: { projeId, durum: "ONAYLANDI", deletedAt: null, tip: { not: "ISVEREN" } } }, include: { sozlesme: { select: { no: true, cari: { select: { unvan: true } } } } }, orderBy: [{ sozlesmeId: "asc" }, { siraNo: "asc" }] }),
   ]);
   const kilitli = kilitliMi(tarih, ayar.sahaKilitGun) && !sef;
   const kum = new Map(kumulatif.map((k) => [k.kesifKalemiId, d(k._sum.miktar ?? 0)]));
@@ -47,6 +48,11 @@ export default async function Imalat({ params, searchParams }: { params: Promise
             <Alan etiket="Keşif kalemi" className="sm:col-span-2 lg:col-span-3" ipucu={kalemler.length ? "Birim ve tanım kalemden gelir" : "Projede onaylı bütçe yok; tanım ve birim girin"}>
               <Secim name="kesifKalemiId"><option value="">— Kalemsiz imalat —</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad} ({BIRIM_ETIKET[k.birim]})</option>)}</Secim>
             </Alan>
+            {sozKalemleri.length > 0 && (
+              <Alan etiket="Sözleşme kalemi (yeşil defter)" className="sm:col-span-2 lg:col-span-3" ipucu="Seçilirse kayıt taşeron hakedişine metraj olarak aktarılabilir">
+                <Secim name="sozlesmeKalemiId"><option value="">—</option>{sozKalemleri.map((k) => <option key={k.id} value={k.id}>{k.sozlesme.no} · {k.sozlesme.cari.unvan} — {k.tanim} ({BIRIM_ETIKET[k.birim]})</option>)}</Secim>
+              </Alan>
+            )}
             <Alan etiket="Tanım (kalemsizse)"><Girdi name="tanim" /></Alan>
             <Alan etiket="Birim (kalemsizse)"><Secim name="birim"><option value="">—</option>{BIRIMLER.map((b) => <option key={b} value={b}>{BIRIM_ETIKET[b]}</option>)}</Secim></Alan>
             <Alan etiket="Taşeron"><Secim name="taseronCariId"><option value="">Kendi ekibimiz</option>{taseronlar.map((t) => <option key={t.id} value={t.id}>{t.unvan}</option>)}</Secim></Alan>

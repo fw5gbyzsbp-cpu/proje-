@@ -1454,6 +1454,7 @@ model Hakedis {
   oncekiIsTutari      Decimal       @db.Decimal(18, 2)
   buDonemIsTutari     Decimal       @db.Decimal(18, 2)
   fiyatFarki          Decimal       @default(0) @db.Decimal(18, 2)
+  ekIsTutari          Decimal       @default(0) @db.Decimal(18, 2) // bu dönemdeki kalem dışı işler (taşeron adam-gün puantajı)
   kdvTutari           Decimal       @db.Decimal(18, 2)
   toplamKesinti       Decimal       @db.Decimal(18, 2)
   odenecekNetTutar    Decimal       @db.Decimal(18, 2)
@@ -1489,6 +1490,7 @@ model HakedisKalemi {
   birimFiyat       Decimal @db.Decimal(18, 2)
   kumulatifTutar   Decimal @db.Decimal(18, 2)
   buDonemTutar     Decimal @db.Decimal(18, 2)
+  elleDuzeltildi   Boolean @default(false) // kümülatif miktar yeşil defter yerine elle girildi
 
   hakedis        Hakedis        @relation(fields: [hakedisId], references: [id], onDelete: Cascade)
   sozlesmeKalemi SozlesmeKalemi @relation(fields: [sozlesmeKalemiId], references: [id])
@@ -1504,6 +1506,7 @@ model HakedisKesinti {
   aciklama  String?
   oran      Decimal?    @db.Decimal(5, 2)
   tutar     Decimal     @db.Decimal(18, 2)
+  elle      Boolean     @default(false) // kullanıcı ekledi (otomatik hesaplananlar her yeniden hesapta yenilenir)
 
   hakedis Hakedis @relation(fields: [hakedisId], references: [id], onDelete: Cascade)
 

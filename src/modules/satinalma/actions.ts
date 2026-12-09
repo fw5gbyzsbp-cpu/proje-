@@ -12,6 +12,7 @@ import { islemYetkisi, IslemHatasi } from "@/modules/yetki/guard";
 import { mevcutKullanici } from "@/modules/auth/oturum";
 import { kararVer, onayBaslat } from "@/modules/onay/service";
 import { maliyetYaz } from "@/modules/saha/service";
+import { sozlesmeOnayKarari } from "@/modules/sozlesme/service";
 import { teklifKiyasla } from "./hesap";
 import { belgeNo, projeDeposu, TALEP_BILESEN } from "./service";
 
@@ -106,6 +107,7 @@ export async function onayKarari(_: EylemSonucu, fd: FormData) {
     const onayTalebiId = uuid.parse(fd.get("onayTalebiId"));
     const karar = z.enum(["ONAYLANDI", "REDDEDILDI"]).parse(fd.get("karar"));
     const aciklama = fd.get("aciklama")?.toString().trim() || null;
+    let ekYol: string | null = null;
     const { mesaj, talepId } = await prisma.$transaction(async (tx) => {
       const r = await kararVer(tx, u, onayTalebiId, karar, aciklama);
       const t = r.onayTalebi;
@@ -124,10 +126,16 @@ export async function onayKarari(_: EylemSonucu, fd: FormData) {
         }
         return { talepId: s.talepId, mesaj: r.sonuc === "ONAYLANDI" ? `${s.no} onaylandı; tedarikçiye iletilebilir.` : r.sonuc === "REDDEDILDI" ? `${s.no} reddedildi; başka bir teklif seçilebilir.` : `Onaylandı; sıradaki onay: ${r.sonrakiAdim?.role?.ad ?? "sonraki kişi"}.` };
       }
+      if (t.belgeTipi === "SOZLESME" || t.belgeTipi === "HAKEDIS") {
+        const x = await sozlesmeOnayKarari(tx, t.belgeTipi, t.belgeId, r.sonuc);
+        ekYol = x.yol;
+        return { talepId: null, mesaj: x.mesaj ?? `Onaylandı; sıradaki onay: ${r.sonrakiAdim?.role?.ad ?? "sonraki kişi"}.` };
+      }
       return { talepId: null, mesaj: "Karar kaydedildi." };
     });
     await auditLog({ userId: u.id, varlik: "OnayTalebi", varlikId: onayTalebiId, islem: karar, sonraki: { aciklama } });
     if (talepId) revalidatePath(yol(talepId));
+    if (ekYol) revalidatePath(ekYol);
     revalidatePath("/onaylarim");
     revalidatePath("/satinalma");
     return mesaj;

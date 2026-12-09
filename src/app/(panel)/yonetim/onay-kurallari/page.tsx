@@ -54,7 +54,7 @@ export default async function OnayKurallari() {
         <Acilir ozet={<span className={butonSinifi("ikincil")}><Plus className="size-4" /> Yeni kural (ör. projeye özel)</span>}>
           <EylemFormu eylem={rotaOlustur} sifirla className="flex flex-wrap items-end gap-2">
             <Alan etiket="Kural adı"><Girdi name="ad" placeholder="Okul projesi sipariş onayı" required /></Alan>
-            <Alan etiket="Belge"><Secim name="belgeTipi"><option value="SATIN_ALMA_TALEBI">Satın alma talebi</option><option value="SIPARIS">Satın alma siparişi</option></Secim></Alan>
+            <Alan etiket="Belge"><Secim name="belgeTipi"><option value="SATIN_ALMA_TALEBI">Satın alma talebi</option><option value="SIPARIS">Satın alma siparişi</option><option value="SOZLESME">Sözleşme</option><option value="HAKEDIS">Hakediş</option></Secim></Alan>
             <Alan etiket="Proje"><Secim name="projeId"><option value="">Tüm projeler</option>{projeler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</Secim></Alan>
             <GonderButonu kucuk>Oluştur</GonderButonu>
           </EylemFormu>

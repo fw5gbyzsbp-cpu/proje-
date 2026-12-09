@@ -3,7 +3,7 @@
  *   npm run seed            → zorunlu veri
  *   npm run seed -- --demo  → + demo proje, cariler, poz kütüphanesi, keşif
  */
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
 import { SISTEM_ROLLERI, SURUM_YETKI_EKLERI } from "../src/modules/yetki/katalog";
 
@@ -46,6 +46,18 @@ async function main() {
     console.log("✔ Varsayılan onay kuralları: talep (Şantiye Şefi → Proje Müdürü), sipariş (Proje Müdürü ≤ 250.000 ₺ → Genel Müdür)");
   }
 
+  // Sözleşme ve hakediş kuralları (bu belge tipi için kural yoksa; eski kurulumlara da eklenir)
+  {
+    const rol = async (kod: string) => (await prisma.role.findUniqueOrThrow({ where: { kod } })).id;
+    if (!(await prisma.onayRotasi.count({ where: { belgeTipi: "SOZLESME" } }))) {
+      await prisma.onayRotasi.create({ data: { ad: "Sözleşme onayı", belgeTipi: "SOZLESME", adimlar: { create: [{ sira: 1, roleId: await rol("GENEL_MUDUR") }] } } });
+    }
+    if (!(await prisma.onayRotasi.count({ where: { belgeTipi: "HAKEDIS" } }))) {
+      await prisma.onayRotasi.create({ data: { ad: "Hakediş onayı", belgeTipi: "HAKEDIS", adimlar: { create: [{ sira: 1, roleId: await rol("PROJE_MUDURU"), limitTutar: 500000 }, { sira: 2, roleId: await rol("GENEL_MUDUR") }] } } });
+      console.log("✔ Onay kuralları: sözleşme (Genel Müdür), hakediş (Proje Müdürü ≤ 500.000 ₺ → Genel Müdür)");
+    }
+  }
+
   const eposta = (process.env.ADMIN_EPOSTA ?? "admin@firma.local").toLowerCase();
   const sifre = process.env.ADMIN_SIFRE ?? "Admin12345";
   const varMi = await prisma.user.findUnique({ where: { eposta } });
@@ -71,6 +83,7 @@ async function demo() {
   if (await prisma.proje.findUnique({ where: { kod: "DEMO-01" } })) {
     await demoTeklif();
     await demoSaha();
+    await demoSozlesme();
     return console.log("• Demo veri zaten var.");
   }
   const [isveren, beton, demir, taseron] = await Promise.all([
@@ -131,6 +144,36 @@ async function demo() {
   console.log("✔ Demo proje, cariler, poz kütüphanesi ve onaylı keşif (Rev-0) oluşturuldu.");
   await demoTeklif();
   await demoSaha();
+  await demoSozlesme();
+}
+
+/** Sözleşme demo: onaylı taşeron sözleşmesi, avans ve yeşil defter metrajları (hakediş kullanıcı hazırlar) */
+async function demoSozlesme() {
+  const proje = await prisma.proje.findUnique({ where: { kod: "DEMO-01" } });
+  if (!proje || (await prisma.sozlesme.count({ where: { projeId: proje.id } }))) return;
+  const taseron = await prisma.cari.findFirstOrThrow({ where: { tipler: { has: "TASERON" } } });
+  const kk = await prisma.kesifKalemi.findMany({ where: { grup: false, taseronBirimFiyat: { gt: 0 }, revizyon: { gecerliButce: true, kesif: { projeId: proje.id } } }, orderBy: [{ siraNo: "asc" }] });
+  if (!kk.length) return;
+  const yil = new Date().getFullYear();
+  const s = await prisma.sozlesme.create({
+    data: {
+      no: `SZ-${yil}-0001`, projeId: proje.id, cariId: taseron.id, tip: "TASERON", konu: "Kaba inşaat işçiliği (kalıp, demir, beton, duvar)",
+      imzaTarihi: new Date("2026-03-05"), baslangic: new Date("2026-03-10"), bitis: new Date("2027-03-31"), sozlesmeBedeli: 0,
+      kdvOrani: 20, teminatOrani: 5, avansMahsupOrani: 10, stopajOrani: 0, tevkifatOrani: "4/10", durum: "ONAYLANDI",
+      kalemler: { create: kk.map((k, i) => ({ siraNo: i + 1, pozNo: k.pozNo, tanim: k.tanim, birim: k.birim, miktar: k.miktar, birimFiyat: k.taseronBirimFiyat, tutar: k.taseronBirimFiyat.mul(k.miktar).toDecimalPlaces(2), kesifKalemiId: k.id })) },
+    },
+    include: { kalemler: { orderBy: { siraNo: "asc" } } },
+  });
+  const bedel = s.kalemler.reduce((t, k) => t.add(k.tutar), new Prisma.Decimal(0));
+  await prisma.sozlesme.update({ where: { id: s.id }, data: { sozlesmeBedeli: bedel } });
+  await prisma.avans.create({ data: { sozlesmeId: s.id, yon: "VERILEN", tarih: new Date("2026-03-12"), tutar: bedel.mul(0.1).toDecimalPlaces(0), aciklama: "Sözleşme avansı (%10)" } });
+  const metraj: [number, string, number][] = [[0, "Bodrum kat", 0.12], [0, "Zemin kat", 0.1], [1, "Temel + bodrum", 0.15], [2, "Bodrum kat", 0.2]];
+  for (const [i, mahal, oran] of metraj) {
+    const k = s.kalemler[i];
+    if (!k) continue;
+    await prisma.yesilDefterKaydi.create({ data: { sozlesmeKalemiId: k.id, tarih: new Date("2026-04-20"), mahal, aciklama: "Demo metraj", miktar: k.miktar.mul(oran).toDecimalPlaces(3) } });
+  }
+  console.log(`✔ Demo taşeron sözleşmesi (${s.no}), avans ve yeşil defter oluşturuldu.`);
 }
 
 /** Saha demo: kadrolu ve taşeron personeli, ekipmanlar */

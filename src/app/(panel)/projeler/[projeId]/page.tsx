@@ -43,6 +43,7 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/asamalar`, ad: "Proje Aşamaları", ikon: ListChecks, aktif: true },
     { href: `/projeler/${projeId}/raporlar`, ad: "Raporlar", ikon: FileBarChart, aktif: true },
     { href: `/projeler/${projeId}/ice-aktar`, ad: "Excel'den Aktar", ikon: FileUp, aktif: projeYetkisiVar(u, projeId, "saha:kilitli-duzenle") },
+    { href: `/projeler/${projeId}/sozlesmeler`, ad: "Sözleşme & Hakediş", ikon: FileSignature, aktif: projeYetkisiVar(u, projeId, "sozlesme:goruntule") },
     { href: `/satinalma?projeId=${projeId}`, ad: "Satın Alma", ikon: ShoppingCart, aktif: projeYetkisiVar(u, projeId, "satinalma:talep") || projeYetkisiVar(u, projeId, "satinalma:yonet") },
     { href: `/projeler/${projeId}/dokumanlar`, ad: `Dokümanlar (${dosyaSayisi})`, ikon: FolderOpen, aktif: projeYetkisiVar(u, projeId, "dokuman:goruntule") },
     { href: `/projeler/${projeId}/puantaj`, ad: "Günlük Puantaj", ikon: HardHat, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
