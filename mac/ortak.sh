@@ -137,14 +137,39 @@ zaten_aciksa_ac() {
   esac
 }
 
-# ---------- Uygulama penceresi: Chrome/Edge/Brave varsa adres çubuksuz pencere, yoksa Safari ----------
+# ---------- Uygulama penceresi ----------
+# 1) Chrome/Edge'de "uygulama olarak yüklenmiş" Kalibre varsa onu aç (kendi Dock simgesi olan gerçek pencere)
+# 2) İlk seferde Chrome/Edge'i normal açıp yükleme yolunu bir kez göster
+# 3) Değilse Chrome/Edge/Brave adres çubuksuz pencere, o da yoksa Safari
+yuklu_pwa() {
+  local d
+  for d in "$HOME/Applications/Chrome Apps.localized" "$HOME/Applications/Edge Apps.localized" "$HOME/Applications/Brave Browser Apps.localized"; do
+    [ -d "$d" ] || continue
+    find "$d" -maxdepth 1 -name 'Kalibre*.app' 2>/dev/null | head -1
+  done | head -1
+}
 pencere_ac() {
-  local url="$1" t
+  local url="$1" t pwa tarayici=""
+  pwa="$(yuklu_pwa)"
+  if [ -n "$pwa" ] && [ "$url" = "http://localhost:3000" ]; then open -a "$pwa" && return 0; fi
   for t in "Google Chrome" "Microsoft Edge" "Brave Browser"; do
-    if [ -d "/Applications/$t.app" ] || [ -d "$HOME/Applications/$t.app" ]; then
-      open -na "$t" --args --app="$url" --window-size=1366,860 && return 0
-    fi
+    if [ -d "/Applications/$t.app" ] || [ -d "$HOME/Applications/$t.app" ]; then tarayici="$t"; break; fi
   done
+  if [ -n "$tarayici" ]; then
+    local isaret="$HOME/InsaatERP/.pwa-ipucu-gosterildi"
+    if [ -z "$pwa" ] && [ ! -f "$isaret" ]; then
+      touch "$isaret"
+      open -a "$tarayici" "$url"
+      /usr/bin/osascript - "$tarayici" >/dev/null 2>&1 <<'APPLESCRIPT' &
+on run argv
+  delay 3
+  display dialog "Kalibre'yi gerçek bir uygulama gibi kullanmak için (bir kez):" & return & return & "Açılan " & (item 1 of argv) & " penceresinde adres çubuğunun sağındaki 'Yükle' simgesine (ekran ve ok) tıklayın, sonra 'Yükle' deyin." & return & return & "Simge yoksa: sağ üstteki ⋮ menüsü → 'Yayınla, kaydet ve paylaş' → 'Kalibre'yi yükle'." & return & return & "Bundan sonra Kalibre kendi penceresinde, kendi Dock simgesiyle açılır." buttons {"Tamam"} default button 1 with title "Kalibre" with icon note
+end run
+APPLESCRIPT
+      return 0
+    fi
+    open -na "$tarayici" --args --app="$url" --window-size=1366,860 && return 0
+  fi
   open -a Safari "$url" 2>/dev/null || open "$url"
 }
 
