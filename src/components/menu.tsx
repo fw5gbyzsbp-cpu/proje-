@@ -6,11 +6,11 @@ import clsx from "clsx";
 import { KalibreAmblem } from "@/components/logo";
 import {
   BadgeCheck, Building2, Calculator, ClipboardList, FileClock, FolderKanban, HardHat, KeyRound, LayoutDashboard, ShoppingCart,
-  Menu as MenuIcon, MonitorSmartphone, Settings, ShieldCheck, Users, X, FileSignature, Landmark, IdCard } from "lucide-react";
+  Menu as MenuIcon, MonitorSmartphone, Settings, ShieldCheck, Users, X, FileSignature, Landmark, IdCard, Bell } from "lucide-react";
 
 const IKONLAR = {
   panel: LayoutDashboard, proje: FolderKanban, poz: Calculator, cari: Building2, saha: HardHat,
-  onay: BadgeCheck, satinalma: ShoppingCart, kullanici: Users, rol: ShieldCheck, oturum: MonitorSmartphone, lisans: KeyRound, ayar: Settings, denetim: FileClock, rapor: ClipboardList, sozlesme: FileSignature, finans: Landmark, ik: IdCard,
+  onay: BadgeCheck, satinalma: ShoppingCart, kullanici: Users, rol: ShieldCheck, oturum: MonitorSmartphone, lisans: KeyRound, ayar: Settings, denetim: FileClock, rapor: ClipboardList, sozlesme: FileSignature, finans: Landmark, ik: IdCard, bildirim: Bell,
 };
 
 export type MenuOgesi = { href: string; etiket: string; ikon: keyof typeof IKONLAR; yakinda?: boolean; rozet?: number };

@@ -3,7 +3,7 @@ import { oturumGerekli, yetkiVar } from "@/modules/yetki/guard";
 import { lisansDurumu } from "@/modules/lisans/service";
 import { cikisEylemi } from "@/modules/auth/actions";
 import { prisma } from "@/lib/prisma";
-import { bekleyenOnaylar } from "@/modules/onay/service";
+import { bildirimler } from "@/modules/bildirim/service";
 import { LogOut } from "lucide-react";
 import { Bildirimler } from "@/components/bildirim";
 import { CevrimdisiDurum } from "@/offline/CevrimdisiDurum";
@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const u = await oturumGerekli();
-  const [lisans, ayar, onaylar] = await Promise.all([lisansDurumu(), prisma.sirketAyarlari.findUnique({ where: { id: 1 } }), bekleyenOnaylar(u)]);
+  const [lisans, ayar, bildirimListesi] = await Promise.all([lisansDurumu(), prisma.sirketAyarlari.findUnique({ where: { id: 1 } }), bildirimler(u)]);
+  const onaylar = bildirimListesi.filter((b) => b.kategori === "Onay");
+  const onemli = bildirimListesi.filter((b) => b.seviye !== "bilgi").length;
   const y = (yetki: Yetki) => yetkiVar(u, yetki);
 
   const oge = (kosul: boolean, o: MenuOgesi): MenuOgesi[] => (kosul ? [o] : []);
@@ -25,6 +27,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         { href: "/", etiket: "Ana Sayfa", ikon: "panel" } as MenuOgesi,
         ...oge(y("proje:goruntule"), { href: "/projeler", etiket: "Projeler", ikon: "proje" }),
         ...oge(true, { href: "/onaylarim", etiket: "Onay Bekleyenler", ikon: "onay", rozet: onaylar.length || undefined }),
+        ...oge(true, { href: "/bildirimler", etiket: "Bildirimler", ikon: "bildirim", rozet: onemli || undefined }),
         ...oge(y("satinalma:talep") || y("satinalma:yonet"), { href: "/satinalma", etiket: "Satın Alma", ikon: "satinalma" }),
         ...oge(y("sozlesme:goruntule"), { href: "/sozlesmeler", etiket: "Sözleşme & Hakediş", ikon: "sozlesme" }),
         ...oge(y("finans:goruntule"), { href: "/finans", etiket: "Finans", ikon: "finans" }),
@@ -49,6 +52,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("oturum:yonet"), { href: "/yonetim/oturumlar", etiket: "Aktif Oturumlar", ikon: "oturum" }),
         ...oge(y("lisans:yonet"), { href: "/yonetim/lisans", etiket: "Lisans", ikon: "lisans" }),
         ...oge(y("ayar:yonet"), { href: "/yonetim/ayarlar", etiket: "Şirket Ayarları", ikon: "ayar" }),
+        ...oge(y("ayar:yonet"), { href: "/yonetim/api", etiket: "API Anahtarları", ikon: "lisans" }),
         ...oge(y("audit:goruntule"), { href: "/yonetim/denetim", etiket: "Değişiklik Geçmişi", ikon: "denetim" }),
       ],
     },
