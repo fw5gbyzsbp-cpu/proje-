@@ -162,7 +162,7 @@ async function demoIk() {
   const gm = await prisma.orgBirimi.create({ data: { ad: "Genel Müdürlük", siraNo: 0 } });
   await prisma.orgBirimi.create({ data: { ad: "Teknik Ofis", parentId: gm.id, siraNo: 1 } });
   const santiye = await prisma.orgBirimi.create({ data: { ad: "DEMO-01 Şantiye Ekibi", parentId: gm.id, projeId: proje.id, siraNo: 2 } });
-  await prisma.personel.update({ where: { id: ahmet.id }, data: { iseGiris: new Date("2019-05-15"), sgkGirisTarihi: new Date("2019-05-15"), dogumTarihi: new Date("1982-04-10"), tcKimlikNo: "10000000146", orgBirimiId: santiye.id } });
+  await prisma.personel.update({ where: { id: ahmet.id }, data: { iseGiris: new Date("2019-05-15"), sgkGirisTarihi: new Date("2019-05-15"), dogumTarihi: new Date("1982-04-10"), orgBirimiId: santiye.id } });
   for (const k of [mehmet, hasan, ali, ibrahim]) await prisma.personel.update({ where: { id: k.id }, data: { sgkGirisTarihi: k.iseGiris, orgBirimiId: santiye.id, yoneticiPersonelId: ahmet.id } });
   await prisma.personel.update({ where: { id: mustafa.id }, data: { orgBirimiId: santiye.id, yoneticiPersonelId: ahmet.id } });
   await prisma.personelBelgesi.createMany({
