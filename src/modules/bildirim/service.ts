@@ -4,10 +4,11 @@ import type { OturumKullanicisi } from "@/modules/auth/oturum";
 import { erisilebilirProjeIdleri, projeYetkisiVar, yetkiVar } from "@/modules/yetki/guard";
 import { bekleyenOnaylar } from "@/modules/onay/service";
 import { faturaOdemeleri } from "@/modules/finans/service";
+import { stokDurumu } from "@/modules/stok/service";
 import { d, formatPara } from "@/lib/para";
 
 export type BildirimSeviye = "kritik" | "uyari" | "bilgi";
-export type BildirimKategori = "Onay" | "Finans" | "İK" | "Saha" | "Lisans";
+export type BildirimKategori = "Onay" | "Finans" | "İK" | "Saha" | "Depo" | "Lisans";
 export interface Bildirim { anahtar: string; seviye: BildirimSeviye; kategori: BildirimKategori; baslik: string; detay?: string; href: string; tarih?: Date }
 
 const GUN = 86_400_000;
@@ -64,6 +65,11 @@ export async function bildirimler(u: OturumKullanicisi): Promise<Bildirim[]> {
   }
   if (izinler) liste.push({ anahtar: "izin", seviye: "bilgi", kategori: "İK", baslik: `${izinler} izin talebi onay bekliyor`, href: "/ik" });
 
+  // Eksi stok: kayıtlardan fazla çıkış/sayım hatası
+  if (yetkiVar(u, "depo:yonet")) {
+    const eksi = (await stokDurumu(projeIdleri === "TUMU" ? {} : { depo: { OR: [{ projeId: null }, { projeId: { in: projeIdleri } }] } })).filter((x) => x.miktar.lt(0));
+    if (eksi.length) liste.push({ anahtar: "eksi-stok", seviye: "uyari", kategori: "Depo", baslik: `${eksi.length} kalemde eksi stok var`, detay: "Sayım veya eksik giriş kontrol edin", href: "/depo" });
+  }
   // Dün (pazar değilse) günlük raporu yazılmamış projeler
   const dun = new Date(b.getTime() - GUN);
   const raporcu = projeler.filter((p) => projeYetkisiVar(u, p.id, "gunluk-rapor:yonet") || projeYetkisiVar(u, p.id, "saha:kilitli-duzenle"));

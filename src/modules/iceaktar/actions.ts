@@ -1,4 +1,5 @@
 "use server";
+import { sahaGirisleriniStogaAktar } from "@/modules/stok/service";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -41,6 +42,7 @@ export async function excelUygula(_: EylemSonucu, fd: FormData) {
     const sayfalar = await dosyaCozumle(await dosyaOku(dosya.depolamaYolu), ayarlariOku((k) => fd.get(k)?.toString() ?? null), String(ayar?.varsayilanKdv ?? 20));
     await mukerrerIsaretle(projeId, sayfalar);
     const ozet = await uygula(projeId, sayfalar, u.id);
+    await sahaGirisleriniStogaAktar(projeId); // aktarılan demir/bims şantiye deposuna girer
     if (ozet.length === 0) throw new IslemHatasi("Aktarılacak sayfa yok (hepsi \"atla\" seçili).");
     await prisma.dosya.update({ where: { id: dosya.id }, data: { aciklama: `İçe aktarıldı: ${ozet.map((o) => `${TUR_AD[o.tur]} ${o.eklenen}`).join(", ")}` } });
     await auditLog({ userId: u.id, varlik: "ExcelIceAktarma", varlikId: dosya.id, islem: "UYGULA", sonraki: ozet });

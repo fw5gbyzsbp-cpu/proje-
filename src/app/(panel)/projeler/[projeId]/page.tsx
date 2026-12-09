@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, FileBarChart, FileUp, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, ShoppingCart, Truck, Users } from "lucide-react";
+import { Calculator, FileBarChart, FileUp, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, ShoppingCart, Truck, Users, Warehouse } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { projeSayfasi } from "@/modules/proje/service";
 import { projeYetkisiVar } from "@/modules/yetki/guard";
@@ -20,6 +20,7 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
   const kesifGor = projeYetkisiVar(u, projeId, "kesif:goruntule");
 
   const teklifGor = projeYetkisiVar(u, projeId, "teklif:goruntule");
+  const depoId = (await prisma.depo.findFirst({ where: { projeId }, orderBy: { kod: "asc" }, select: { id: true } }))?.id;
   const [sonTeklif, asamalar, dosyaSayisi] = await Promise.all([
     teklifGor ? prisma.projeTeklifi.findFirst({ where: { projeId }, orderBy: { teklifNo: "desc" } }) : null,
     prisma.projeAsamasi.findMany({ where: { projeId }, orderBy: [{ grup: "asc" }, { siraNo: "asc" }] }),
@@ -52,6 +53,7 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/beton`, ad: "Beton Girişi", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/demir`, ad: "Demir Girişi", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/duvar`, ad: "Bims / Tuğla", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
+    { href: `/depo?depo=${depoId ?? ""}`, ad: "Şantiye Deposu", ikon: Warehouse, aktif: !!depoId && projeYetkisiVar(u, projeId, "depo:yonet") },
     { href: `/projeler/${projeId}/imalat`, ad: "İmalat / İlerleme", ikon: ListChecks, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/gunluk-rapor`, ad: "Günlük Rapor", ikon: ClipboardList, aktif: true },
   ];

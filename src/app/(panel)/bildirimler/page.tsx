@@ -5,7 +5,7 @@ import { bildirimler, type BildirimKategori } from "@/modules/bildirim/service";
 import { BosDurum, Kart, Rozet, SayfaBasligi, clsx } from "@/components/ui";
 
 export const metadata = { title: "Bildirimler" };
-const KATEGORILER: BildirimKategori[] = ["Onay", "Finans", "İK", "Saha"];
+const KATEGORILER: BildirimKategori[] = ["Onay", "Finans", "İK", "Saha", "Depo"];
 
 export default async function Bildirimler({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
   const u = await oturumGerekli();

@@ -31,6 +31,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("satinalma:talep") || y("satinalma:yonet"), { href: "/satinalma", etiket: "Satın Alma", ikon: "satinalma" }),
         ...oge(y("sozlesme:goruntule"), { href: "/sozlesmeler", etiket: "Sözleşme & Hakediş", ikon: "sozlesme" }),
         ...oge(y("finans:goruntule"), { href: "/finans", etiket: "Finans", ikon: "finans" }),
+        ...oge(y("depo:yonet"), { href: "/depo", etiket: "Depo & Stok", ikon: "depo" }),
       ],
     },
     {

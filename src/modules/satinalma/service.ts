@@ -22,13 +22,7 @@ export async function belgeNo(tx: Tx, onEk: "ST" | "SP") {
 export const TALEP_TIPI: Record<TalepTipi, string> = { MALZEME: "Malzeme", HIZMET: "Hizmet", ALT_YUKLENICI: "Alt yüklenici (taşeron) ihalesi" };
 export const TALEP_BILESEN = { MALZEME: "MALZEME", HIZMET: "GENEL_GIDER", ALT_YUKLENICI: "TASERON" } as const;
 
-/** Projenin şantiye deposu (yoksa oluşturur) */
-export async function projeDeposu(tx: Tx, projeId: string) {
-  const mevcut = await tx.depo.findFirst({ where: { projeId } });
-  if (mevcut) return mevcut;
-  const p = await tx.proje.findUniqueOrThrow({ where: { id: projeId } });
-  return tx.depo.create({ data: { projeId, kod: `DEPO-${p.kod}`, ad: `${p.ad} şantiye deposu` } });
-}
+export { projeDeposu } from "@/modules/stok/service";
 
 /** Liste ve detay için talep + aşamalar */
 export async function talepleriGetir(where: Prisma.SatinAlmaTalebiWhereInput) {

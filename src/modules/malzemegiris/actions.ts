@@ -1,4 +1,5 @@
 "use server";
+import { demirGirisiStoga, duvarGirisiStoga, kaynakStokSil } from "@/modules/stok/service";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -83,6 +84,7 @@ export async function demirEkle(_: EylemSonucu, fd: FormData) {
           kalemler: { create: h.satirlar.map((s) => ({ cap: s.cap, miktarKg: s.kg, birimFiyat: s.tonFiyati, tutar: s.tutar })) },
         },
       });
+      await demirGirisiStoga(tx, k.id);
       await maliyetYaz(tx, { projeId, kaynakTipi: "DEMIR", kaynakId: k.id, bilesen: "MALZEME", tarih, tutar: h.tutar, aciklama: `Demir ${h.toplamKg.toFixed(0)} kg · irs. ${k.irsaliyeNo}` });
       await auditLog({ userId: u.id, varlik: "DemirGirisi", varlikId: k.id, islem: "CREATE", sonraki: { ...k, kalemler: h.satirlar } }, tx);
       return k;
@@ -98,6 +100,7 @@ export async function demirSil(_: EylemSonucu, fd: FormData) {
     const u = await islemYetkisi("saha:giris", { projeId: k.projeId });
     await sahaTarihKontrol(u, k.projeId, k.tarih);
     await prisma.$transaction(async (tx) => {
+      await kaynakStokSil(tx, "DEMIR_GIRISI", k.id);
       await tx.demirGirisi.update({ where: { id: k.id }, data: { deletedAt: new Date(), version: { increment: 1 } } });
       await maliyetSil(tx, "DEMIR", k.id);
     });
@@ -133,6 +136,7 @@ export async function duvarEkle(_: EylemSonucu, fd: FormData) {
           tutar: h.tutar, kdvTutari: h.kdvTutari, toplamTutar: h.toplamTutar, aciklama: v.aciklama ?? null, olusturanId: u.id,
         },
       });
+      await duvarGirisiStoga(tx, k.id);
       await maliyetYaz(tx, { projeId, kaynakTipi: "DUVAR_MALZEMESI", kaynakId: k.id, bilesen: "MALZEME", tarih, tutar: h.tutar, aciklama: `${malzeme.ad} ${h.adet.toFixed(0)} adet` });
       await auditLog({ userId: u.id, varlik: "DuvarMalzemeGirisi", varlikId: k.id, islem: "CREATE", sonraki: k }, tx);
     });
@@ -147,6 +151,7 @@ export async function duvarSil(_: EylemSonucu, fd: FormData) {
     const u = await islemYetkisi("saha:giris", { projeId: k.projeId });
     await sahaTarihKontrol(u, k.projeId, k.tarih);
     await prisma.$transaction(async (tx) => {
+      await kaynakStokSil(tx, "DUVAR_GIRISI", k.id);
       await tx.duvarMalzemeGirisi.update({ where: { id: k.id }, data: { deletedAt: new Date(), version: { increment: 1 } } });
       await maliyetSil(tx, "DUVAR_MALZEMESI", k.id);
     });

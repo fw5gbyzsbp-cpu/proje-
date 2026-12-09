@@ -6,6 +6,7 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
 import { SISTEM_ROLLERI, SURUM_YETKI_EKLERI } from "../src/modules/yetki/katalog";
+import { sahaGirisleriniStogaAktar } from "../src/modules/stok/aktar";
 
 const prisma = new PrismaClient();
 const DEMO = process.argv.includes("--demo");
@@ -77,6 +78,31 @@ async function main() {
   }
 
   if (DEMO) await demo();
+  // Sürüm güncellemesi: stok modülünden önce girilmiş demir/bims kayıtları şantiye deposuna işlenir
+  const aktarilan = await sahaGirisleriniStogaAktar(prisma);
+  if (aktarilan) console.log(`✔ ${aktarilan} saha malzeme girişi stoğa aktarıldı.`);
+  if (DEMO) await demoDepo();
+}
+
+/** Depo demo: merkez depo ve oradaki genel malzemeler (şantiyeye transfer denemesi için) */
+async function demoDepo() {
+  if (await prisma.depo.findUnique({ where: { kod: "MERKEZ" } })) return;
+  const depo = await prisma.depo.create({ data: { kod: "MERKEZ", ad: "Merkez Depo (Tuzla)" } });
+  const grup = await prisma.malzemeGrubu.upsert({ where: { ad: "Yalıtım ve İskele" }, create: { ad: "Yalıtım ve İskele" }, update: {} });
+  const kart = (kod: string, ad: string, birim: "M2" | "ADET" | "KG") => prisma.malzeme.upsert({ where: { kod }, create: { kod, ad, grupId: grup.id, birim }, update: {} });
+  const membran = await kart("YLT-001", "Bitümlü membran 3 mm", "M2");
+  const boru = await kart("ISK-001", "İskele borusu 3 m", "ADET");
+  const kelepce = await kart("ISK-002", "İskele kelepçesi", "ADET");
+  const t = new Date(); t.setUTCHours(0, 0, 0, 0);
+  const once = new Date(t.getTime() - 20 * 86_400_000);
+  await prisma.stokHareketi.createMany({
+    data: [
+      { depoId: depo.id, malzemeId: membran.id, tip: "GIRIS", tarih: once, miktar: 1200, birimMaliyet: 145, kaynakTipi: "MANUEL", aciklama: "Açılış stoku" },
+      { depoId: depo.id, malzemeId: boru.id, tip: "GIRIS", tarih: once, miktar: 800, birimMaliyet: 310, kaynakTipi: "MANUEL", aciklama: "Açılış stoku" },
+      { depoId: depo.id, malzemeId: kelepce.id, tip: "GIRIS", tarih: once, miktar: 2500, birimMaliyet: 42, kaynakTipi: "MANUEL", aciklama: "Açılış stoku" },
+    ],
+  });
+  console.log("✔ Demo merkez depo ve stok.");
 }
 
 async function demo() {
