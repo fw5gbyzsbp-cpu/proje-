@@ -116,7 +116,7 @@ export function Rozet({ renk = "gri", children }: { renk?: keyof typeof rozetSti
 export function Tablo({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={clsx("max-w-full overflow-x-auto", className)}>
-      <table className="min-w-full text-sm [&_td]:px-3 [&_td]:py-2 [&_td.text-right]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-slate-500 [&_thead]:bg-slate-50 [&_tbody_tr]:border-t [&_tbody_tr]:border-slate-100 [&_tfoot]:border-t-2 [&_tfoot]:border-slate-200 [&_tfoot]:font-semibold">
+      <table className="min-w-full text-sm [&_td]:px-3 [&_td]:py-2 [&_td.text-right]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2 [&_th:not(.text-right)]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-slate-500 [&_thead]:bg-slate-50 [&_tbody_tr]:border-t [&_tbody_tr]:border-slate-100 [&_tfoot]:border-t-2 [&_tfoot]:border-slate-200 [&_tfoot]:font-semibold">
         {children}
       </table>
     </div>

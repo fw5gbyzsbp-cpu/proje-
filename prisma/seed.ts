@@ -84,6 +84,7 @@ async function demo() {
     await demoTeklif();
     await demoSaha();
     await demoSozlesme();
+    await demoFinans();
     return console.log("• Demo veri zaten var.");
   }
   const [isveren, beton, demir, taseron] = await Promise.all([
@@ -145,6 +146,28 @@ async function demo() {
   await demoTeklif();
   await demoSaha();
   await demoSozlesme();
+  await demoFinans();
+}
+
+/** Finans demo: banka hesabı, kasa, alınan çek, verilen teminat mektubu, vadeli alış faturası */
+async function demoFinans() {
+  if (await prisma.bankaHesabi.count()) return;
+  const proje = await prisma.proje.findUnique({ where: { kod: "DEMO-01" } });
+  const isveren = await prisma.cari.findFirst({ where: { tipler: { has: "ISVEREN" } } });
+  const beton = await prisma.cari.findFirst({ where: { unvan: { contains: "Beton" } } });
+  if (!proje || !isveren || !beton) return;
+  const gun = (g: number) => { const t = new Date(); t.setUTCHours(0, 0, 0, 0); return new Date(t.getTime() + g * 86_400_000); };
+  const banka = await prisma.bankaHesabi.create({ data: { ad: "Ziraat TL Ticari", banka: "Ziraat Bankası", sube: "Kartal", paraBirimi: "TRY", acilisBakiyesi: 2_500_000, muhasebeKodu: "102.01.001" } });
+  await prisma.kasa.create({ data: { ad: "Şantiye Kasası", projeId: proje.id, acilisBakiyesi: 50_000, muhasebeKodu: "100.01.002" } });
+  await prisma.cekSenet.create({ data: { tur: "CEK", yon: "GELIR", no: "AB-0045871", banka: "İş Bankası", cariId: isveren.id, projeId: proje.id, duzenleme: gun(-5), vade: gun(25), tutar: 1_200_000, aciklama: "Avans çeki" } });
+  await prisma.teminatMektubu.create({ data: { yon: "VERILEN", tur: "KESIN", mektupNo: "TM-2026-118", banka: "Ziraat Bankası", bankaHesabiId: banka.id, cariId: isveren.id, projeId: proje.id, tutar: 3_500_000, duzenlemeTarihi: gun(-60), vadeTarihi: gun(45), komisyonOrani: 2.5 } });
+  await prisma.fatura.create({
+    data: {
+      faturaNo: "AHB2026000123", yon: "ALIS", tarih: gun(-10), vadeTarihi: gun(20), cariId: beton.id, projeId: proje.id, tutar: 185_000, kdvTutari: 37_000, toplamTutar: 222_000,
+      kalemler: { create: [{ siraNo: 1, tanim: "C30/37 hazır beton", birim: "M3", miktar: 50, birimFiyat: 3_700, kdvOrani: 20, tutar: 185_000, kdvTutari: 37_000 }] },
+    },
+  });
+  console.log("✔ Demo finans: banka hesabı, kasa, alınan çek, teminat mektubu, alış faturası.");
 }
 
 /** Sözleşme demo: onaylı taşeron sözleşmesi, avans ve yeşil defter metrajları (hakediş kullanıcı hazırlar) */

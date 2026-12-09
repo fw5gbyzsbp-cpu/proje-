@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileSpreadsheet, Send } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { oturumGerekli, projeYetkisiVar } from "@/modules/yetki/guard";
+import { oturumGerekli, projeYetkisiVar, yetkiVar } from "@/modules/yetki/guard";
+import { hesapSecenekleri } from "../../../../finans/ortak";
 import { hakedisKesintiEkle, hakedisKesintiSil, hakedisMiktarKaydet, hakedisOdendi, hakedisOnayaGonder, hakedisSil } from "@/modules/sozlesme/actions";
 import { HAKEDIS_DURUM, SOZLESME_TIPI } from "@/modules/sozlesme/service";
 import { KESINTI_AD } from "@/modules/sozlesme/hesap";
@@ -31,16 +32,19 @@ export default async function HakedisDetay({ params }: { params: Promise<{ sozle
       _count: { select: { yesilDefter: true } },
     },
   });
-  if (!h || !projeYetkisiVar(u, h.sozlesme.projeId, "sozlesme:goruntule")) notFound();
+  // Muhasebe/finans proje ekibinde olmasa da tüm hakedişleri görür (ödeme yapar)
+  const finansci = yetkiVar(u, "finans:goruntule");
+  if (!h || !(projeYetkisiVar(u, h.sozlesme.projeId, "sozlesme:goruntule") || finansci)) notFound();
   const s = h.sozlesme;
   const pid = s.projeId;
-  if (!projeYetkisiVar(u, pid, "fiyat:goruntule")) notFound();
+  if (!projeYetkisiVar(u, pid, "fiyat:goruntule") && !finansci) notFound();
   const hazirla = projeYetkisiVar(u, pid, "hakedis:hazirla");
   const duzenle = hazirla && (h.durum === "TASLAK" || h.durum === "REDDEDILDI");
   const sonMu = (await prisma.hakedis.count({ where: { sozlesmeId, no: { gt: h.no } } })) === 0;
   const gelir = s.tip === "ISVEREN";
   const kalemToplam = h.kalemler.reduce((t, k) => t.add(k.buDonemTutar), d(0));
   const kdvMatrah = d(h.buDonemIsTutari).add(h.fiyatFarki);
+  const hesaplar = h.durum === "ONAYLANDI" && yetkiVar(u, "finans:yonet") ? await hesapSecenekleri() : [];
   const kalemler = h.kalemler.filter((k) => !d(k.kumulatifMiktar).isZero() || duzenle);
 
   const icmal: [string, string, boolean?][] = [
@@ -74,11 +78,12 @@ export default async function HakedisDetay({ params }: { params: Promise<{ sozle
           <EylemFormu eylem={hakedisOnayaGonder}><input type="hidden" name="hakedisId" value={h.id} /><GonderButonu kucuk><Send className="size-4" /> Onaya gönder</GonderButonu></EylemFormu>
         </Kart>
       )}
-      {h.durum === "ONAYLANDI" && projeYetkisiVar(u, pid, "hakedis:onayla") && (
+      {h.durum === "ONAYLANDI" && (projeYetkisiVar(u, pid, "hakedis:onayla") || yetkiVar(u, "finans:yonet")) && (
         <Kart className="mb-5 print:hidden">
           <EylemFormu eylem={hakedisOdendi} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="hakedisId" value={h.id} />
             <Alan etiket={gelir ? "Tahsil tarihi" : "Ödeme tarihi"}><Girdi type="date" name="odemeTarihi" defaultValue={new Date().toISOString().slice(0, 10)} /></Alan>
+            {hesaplar.length > 0 && <Alan etiket="Banka / kasa" ipucu={`${formatPara(h.odenecekNetTutar)} hareket olarak işlenir`}><Secim name="hesap"><option value="">— işleme (yalnız işaretle) —</option>{hesaplar.map((x) => <option key={x.deger} value={x.deger}>{x.ad}</option>)}</Secim></Alan>}
             <GonderButonu tur="ikincil">{gelir ? "Tahsil edildi" : "Ödendi"} olarak işaretle</GonderButonu>
           </EylemFormu>
         </Kart>

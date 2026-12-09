@@ -8,8 +8,9 @@ import { auditLog } from "@/lib/audit";
 import { eylem, formNesnesi, type EylemSonucu } from "@/lib/eylem";
 import { d, kurus, miktar3, normalizeSayi } from "@/lib/para";
 import { metin, opsMetin, opsSayi, opsTarih, sayi, tarih as tarihSema, tarihDate, uuid } from "@/lib/sema";
-import { islemYetkisi, IslemHatasi } from "@/modules/yetki/guard";
+import { islemYetkisi, IslemHatasi, yetkiVar } from "@/modules/yetki/guard";
 import { onayBaslat } from "@/modules/onay/service";
+import { mevcutKullanici } from "@/modules/auth/oturum";
 import { maliyetSil } from "@/modules/saha/service";
 import { metrajMiktari } from "./hesap";
 import {
@@ -447,11 +448,29 @@ export async function hakedisOnayaGonder(_: EylemSonucu, fd: FormData) {
 export async function hakedisOdendi(_: EylemSonucu, fd: FormData) {
   return eylem(async () => {
     const h = await hakedisGetir(uuid.parse(fd.get("hakedisId")));
-    const u = await islemYetkisi("hakedis:onayla", { projeId: h.sozlesme.projeId });
+    // Ödemeyi muhasebe (finans:yonet, proje ekibinde olmasa da) veya hakediş onaylayan işaretler
+    const ku = await mevcutKullanici();
+    const finansci = !!ku && yetkiVar(ku, "finans:yonet");
+    const u = await islemYetkisi(finansci ? "finans:yonet" : "hakedis:onayla", finansci ? {} : { projeId: h.sozlesme.projeId });
     if (h.durum !== "ONAYLANDI") throw new IslemHatasi("Yalnızca onaylı hakediş ödendi işaretlenebilir.");
     const t = tarihSema.parse(fd.get("odemeTarihi"));
-    await prisma.hakedis.update({ where: { id: h.id }, data: { durum: "ODENDI", odemeTarihi: tarihDate(t) } });
-    await auditLog({ userId: u.id, varlik: "Hakedis", varlikId: h.id, islem: "ODENDI", sonraki: { odemeTarihi: t } });
+    const hesap = fd.get("hesap")?.toString() || "";
+    if (hesap && !yetkiVar(u, "finans:yonet")) throw new IslemHatasi("Banka/kasa hareketi için finans yetkisi gerekli.");
+    const gelir = h.sozlesme.tip === "ISVEREN";
+    await prisma.$transaction(async (tx) => {
+      await tx.hakedis.update({ where: { id: h.id }, data: { durum: "ODENDI", odemeTarihi: tarihDate(t) } });
+      if (hesap) {
+        const [tur, id] = hesap.split(":");
+        uuid.parse(id);
+        await tx.finansHareketi.create({
+          data: {
+            tip: gelir ? "TAHSILAT" : "ODEME", tarih: tarihDate(t), bankaHesabiId: tur === "B" ? id : null, kasaId: tur === "K" ? id : null,
+            cariId: h.sozlesme.cariId, projeId: h.sozlesme.projeId, hakedisId: h.id, tutar: h.odenecekNetTutar, belgeNo: `${h.sozlesme.no}/${h.no}`, aciklama: `${h.no}. hakediş`, olusturanId: u.id,
+          },
+        });
+      }
+      await auditLog({ userId: u.id, varlik: "Hakedis", varlikId: h.id, islem: "ODENDI", sonraki: { odemeTarihi: t, hesap } }, tx);
+    });
     revalidatePath(hYol(h.sozlesmeId, h.id));
     revalidatePath(yol(h.sozlesmeId));
     return `${h.no}. hakediş ${h.sozlesme.tip === "ISVEREN" ? "tahsil edildi" : "ödendi"} olarak işaretlendi.`;

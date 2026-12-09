@@ -27,6 +27,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(true, { href: "/onaylarim", etiket: "Onay Bekleyenler", ikon: "onay", rozet: onaylar.length || undefined }),
         ...oge(y("satinalma:talep") || y("satinalma:yonet"), { href: "/satinalma", etiket: "Satın Alma", ikon: "satinalma" }),
         ...oge(y("sozlesme:goruntule"), { href: "/sozlesmeler", etiket: "Sözleşme & Hakediş", ikon: "sozlesme" }),
+        ...oge(y("finans:goruntule"), { href: "/finans", etiket: "Finans", ikon: "finans" }),
       ],
     },
     {
