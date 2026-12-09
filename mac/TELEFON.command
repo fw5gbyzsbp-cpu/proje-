@@ -1,5 +1,5 @@
 #!/bin/bash
-# İnşaat ERP — TELEFONDA (iPhone / Android) DENEME. Terminal'de:  bash mac/TELEFON.command
+# Kalibre — TELEFONDA (iPhone / Android) DENEME. Terminal'de:  bash mac/TELEFON.command
 # Uygulamayı üretim modunda başlatır ve Cloudflare'in ücretsiz hızlı tüneliyle geçici bir
 # https:// adresi açar. Bu pencere açık kaldığı sürece çalışır; Mac uyku moduna geçmez.
 source "$(dirname "${BASH_SOURCE[0]}")/ortak.sh"
@@ -10,7 +10,7 @@ mavi "3/5 Uygulama derleniyor (ilk seferde 1-3 dakika)"
 cd "$PROJE"
 [ -d node_modules ] || hata "Önce mac/KURULUM.command çalıştırın."
 npx prisma migrate deploy >/dev/null || hata "Veritabanı güncellenemedi."
-npm run build || hata "Derleme başarısız."
+[ -f .next/BUILD_ID ] || npm run build || hata "Derleme başarısız."
 # Telefon için üretim derlemesi kendi portunda çalışır (geliştirme sunucusu açık olsa da olur)
 UPORT=""; for p in 3100 3101 3102 3103 3104 3105; do port_bos_mu "$p" && { UPORT=$p; break; }; done
 [ -n "$UPORT" ] || hata "3100–3105 portlarının hepsi dolu. Bilgisayarı yeniden başlatıp tekrar deneyin."

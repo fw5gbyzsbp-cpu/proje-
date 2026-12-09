@@ -1,5 +1,5 @@
 #!/bin/bash
-# İnşaat ERP — Mac ortak fonksiyonlar (KURULUM / BASLAT / TELEFON tarafından kullanılır)
+# Kalibre — Mac ortak fonksiyonlar (KURULUM / BASLAT / TELEFON tarafından kullanılır)
 # Homebrew ve Xcode GEREKMEZ. Node.js, PostgreSQL ve cloudflared proje içindeki
 # .araclar klasörüne indirilir; Mac'e hiçbir şey kurulmaz, yönetici şifresi istenmez.
 set -euo pipefail
@@ -12,7 +12,20 @@ PGPORT=5433
 
 mavi() { printf "\n\033[1;34m▶ %s\033[0m\n" "$1"; }
 yesil() { printf "\033[1;32m✔ %s\033[0m\n" "$1"; }
-hata() { printf "\n\033[1;31mHATA: %s\033[0m\n" "$1"; read -r -p "Kapatmak için Enter'a basın " _ || true; exit 1; }
+hata() {
+  printf "\n\033[1;31mHATA: %s\033[0m\n" "$1"
+  if [ -n "${KALIBRE_UYGULAMA:-}" ]; then
+    # Kalibre.app'ten çalışırken Terminal yok: hatayı pencereyle göster
+    /usr/bin/osascript - "$1" >/dev/null 2>&1 <<'APPLESCRIPT' || true
+on run argv
+  display alert "Kalibre açılamadı" message (item 1 of argv) & return & return & "Ayrıntı: ~/InsaatERP/uygulama.log" as critical
+end run
+APPLESCRIPT
+  else
+    read -r -p "Kapatmak için Enter'a basın " _ || true
+  fi
+  exit 1
+}
 
 case "$(uname -m)" in
   arm64) MIMARI_NODE="darwin-arm64"; MIMARI_PG="darwin-arm64"; MIMARI_CF="darwin-arm64" ;;
@@ -67,7 +80,12 @@ db_baslat() {
     printf "\n# İnşaat ERP\nport = %s\nlisten_addresses = 'localhost'\nunix_socket_directories = ''\n" "$PGPORT" >> "$PGDATA/postgresql.conf"
   fi
   if ! "$PGBIN/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
-    "$PGBIN/pg_ctl" -D "$PGDATA" -l "$PGDATA/sunucu.log" -w start >/dev/null || hata "Veritabanı başlamadı. Ayrıntı: $PGDATA/sunucu.log"
+    # Mac düzgün kapanmadıysa eski kilit dosyası kalır: sahibi çalışan bir postgres değilse sil
+    if [ -f "$PGDATA/postmaster.pid" ]; then
+      local eski; eski="$(head -1 "$PGDATA/postmaster.pid" | tr -dc 0-9)"
+      if [ -z "$eski" ] || ! ps -p "$eski" -o comm= 2>/dev/null | grep -q postgres; then rm -f "$PGDATA/postmaster.pid"; fi
+    fi
+    "$PGBIN/pg_ctl" -D "$PGDATA" -l "$PGDATA/sunucu.log" -w -t 60 start >/dev/null || hata "Veritabanı başlamadı. Ayrıntı: $PGDATA/sunucu.log"
   fi
   # .env: bu veritabanını kullan (veritabanının kendisini Prisma ilk çalıştırmada oluşturur)
   cd "$PROJE"
@@ -117,4 +135,59 @@ zaten_aciksa_ac() {
     open "http://localhost:$p" || true
     exit 0 ;;
   esac
+}
+
+# ---------- Uygulama penceresi: Chrome/Edge/Brave varsa adres çubuksuz pencere, yoksa Safari ----------
+pencere_ac() {
+  local url="$1" t
+  for t in "Google Chrome" "Microsoft Edge" "Brave Browser"; do
+    if [ -d "/Applications/$t.app" ] || [ -d "$HOME/Applications/$t.app" ]; then
+      open -na "$t" --args --app="$url" --window-size=1366,860 && return 0
+    fi
+  done
+  open -a Safari "$url" 2>/dev/null || open "$url"
+}
+
+# ---------- Kalibre.app (Dock / Launchpad / Masaüstü simgesi) ----------
+# Uygulama bu Mac'te oluşturulduğu için Gatekeeper uyarısı çıkmaz.
+uygulama_paketi_yaz() {  # $1 = .app yolu, $2 = görünen ad, $3 = uygulama.sh komutu
+  local app="$1"
+  rm -rf "$app"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>$2</string>
+  <key>CFBundleDisplayName</key><string>$2</string>
+  <key>CFBundleIdentifier</key><string>com.kalibre.erp.$3</string>
+  <key>CFBundleExecutable</key><string>calistir</string>
+  <key>CFBundleIconFile</key><string>Kalibre</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+  cat > "$app/Contents/MacOS/calistir" <<CALISTIR
+#!/bin/bash
+export KALIBRE_UYGULAMA=1
+exec /bin/bash "$PROJE/mac/uygulama.sh" $3
+CALISTIR
+  chmod +x "$app/Contents/MacOS/calistir"
+  cp -X "$PROJE/mac/Kalibre.icns" "$app/Contents/Resources/Kalibre.icns"
+  xattr -cr "$app" 2>/dev/null || true
+  touch "$app"
+}
+
+uygulama_olustur() {
+  local hedef="/Applications"
+  [ -w "$hedef" ] || { hedef="$HOME/Applications"; mkdir -p "$hedef"; }
+  uygulama_paketi_yaz "$hedef/Kalibre.app" "Kalibre" ac
+  uygulama_paketi_yaz "$hedef/Kalibre Kapat.app" "Kalibre Kapat" kapat
+  # Masaüstüne kısayol
+  ln -sfn "$hedef/Kalibre.app" "$HOME/Desktop/Kalibre" 2>/dev/null || true
+  KALIBRE_APP="$hedef/Kalibre.app"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$KALIBRE_APP" >/dev/null 2>&1 || true
+  yesil "Kalibre uygulaması oluşturuldu: $KALIBRE_APP (Masaüstünde de kısayolu var)"
 }

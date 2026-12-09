@@ -1,5 +1,6 @@
 #!/bin/bash
-# İnşaat ERP — Mac kurulumu (bir kez). Terminal'de:  bash ~/Downloads/insaat-erp-v6/mac/KURULUM.command
+# Kalibre — Mac kurulumu (bir kez). Terminal'de:  bash ~/Downloads/<klasör>/mac/KURULUM.command
+# Sonunda Kalibre.app oluşturulur; sonraki kullanımlarda Terminal gerekmez.
 source "$(dirname "${BASH_SOURCE[0]}")/ortak.sh"
 
 mavi "1/6 Node.js"; node_hazirla
@@ -20,22 +21,30 @@ if [ -z "$LIC" ]; then
   LIC="$(ls lisanslar/*.lic | head -1)"
 fi
 yesil "Lisans dosyası: $PROJE/$LIC"
-mavi "6/6 Uygulama başlatılıyor"
+mavi "6/6 Kalibre uygulaması hazırlanıyor (1-3 dakika)"
+# Eski sürüm arka planda çalışıyorsa durdur (derleme onun dosyalarını değiştirecek)
+if [ -f "$HOME/InsaatERP/uygulama.pid" ]; then
+  ESKI="$(cat "$HOME/InsaatERP/uygulama.pid")"; pkill -P "$ESKI" 2>/dev/null || true; kill "$ESKI" 2>/dev/null || true
+  rm -f "$HOME/InsaatERP/uygulama.pid"
+fi
+npm run build || hata "Uygulama derlenemedi."
+uygulama_olustur
+open "$PROJE/lisanslar" || true
 cat <<BILGI
 
-  Tarayıcıda açılacak:  http://localhost:3000 (doluysa sonraki boş port)
-  Giriş:                admin@firma.local  /  Admin12345
-  İlk iş:               Yönetim → Lisans → şu dosyayı yükleyin:
-                        $PROJE/$LIC
+  ✅ KURULUM TAMAM. Bundan sonra Terminal'e gerek yok.
+
+  Kalibre'yi açmak için:  Masaüstündeki veya Launchpad'deki  Kalibre  simgesine çift tıklayın.
+                          (Dock'a sürükleyip sabitleyebilirsiniz.)
+  Kapatmak için:          Launchpad → "Kalibre Kapat"  (ya da Mac'i kapatmanız yeterli)
+
+  Giriş:                  admin@firma.local  /  Admin12345
+  İlk iş:                 Yönetim → Lisans → şu dosyayı yükleyin:
+                          $PROJE/$LIC
 
   ⚠ keys/lisans_private.pem dosyasını yedekleyin (müşteri lisanslarını bu imzalar).
-  Durdurmak için bu pencerede Ctrl + C. Sonraki seferlerde: bash mac/BASLAT.command
-  Telefonda denemek için:  bash mac/TELEFON.command
+  ⚠ Bu klasörü ($PROJE) silmeyin veya taşımayın; taşırsanız kurulumu yeniden çalıştırın.
 
 BILGI
-PORT_SONUC="$(uygulama_portu)"; zaten_aciksa_ac "$PORT_SONUC"; UPORT="$PORT_SONUC"
-[ "$UPORT" = "3000" ] || echo "Not: 3000 portu başka bir programda; uygulama http://localhost:$UPORT adresinde açılacak."
-open "$PROJE/lisanslar" || true
-(sleep 10 && open "http://localhost:$UPORT") &
-trap db_durdur EXIT
-npm run dev -- -p "$UPORT"
+open "$KALIBRE_APP"
+sleep 2

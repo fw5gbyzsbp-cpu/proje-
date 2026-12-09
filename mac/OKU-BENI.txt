@@ -1,23 +1,33 @@
-İNŞAAT ERP — MAC'TE DENEME (Homebrew / Xcode GEREKMEZ, şifre istemez)
+KALİBRE — MAC KURULUMU (Homebrew / Xcode GEREKMEZ, şifre istemez)
 
-Mac, internetten inen betikleri çift tıklayınca engeller. Bu yüzden TERMİNAL kullanıyoruz.
-Terminal: Cmd + Boşluk → "Terminal" → Enter.
+Kurulum BİR KEZ Terminal'den yapılır. Sonra Terminal'e hiç gerek kalmaz:
+Masaüstünde ve Launchpad'de logolu "Kalibre" uygulaması olur.
 
-1) İLK KURULUM (bir kez, 5-10 dakika):
-   bash ~/Downloads/insaat-erp-v6/mac/KURULUM.command
-   (Klasör başka yerdeyse: "bash " yazıp KURULUM.command dosyasını Terminal'e sürükleyin, Enter.)
-   Sonunda tarayıcı açılır. Giriş: admin@firma.local / Admin12345
+0) Zip'i çift tıklayıp açın. Çıkan "Kalibre" klasörünü kalıcı bir yere taşıyın
+   (ör. Belgeler). Kurulumdan sonra bu klasörü silmeyin/taşımayın.
+
+1) İLK KURULUM (bir kez, 5-10 dakika, internet gerekir):
+   Terminal'i açın: Cmd + Boşluk → "Terminal" → Enter.
+   "bash " yazın (sonunda boşluk), Kalibre klasöründeki mac/KURULUM.command dosyasını
+   Terminal penceresine sürükleyip bırakın, Enter.
+   Bitince Kalibre kendiliğinden açılır. Terminal'i kapatabilirsiniz.
+   Giriş: admin@firma.local / Admin12345
    Yönetim → Lisans → açılan "lisanslar" klasöründeki .lic dosyasını yükleyin.
 
-2) SONRAKİ SEFERLER:
-   bash ~/Downloads/insaat-erp-v6/mac/BASLAT.command
+2) HER GÜN:
+   Masaüstündeki veya Launchpad'deki "Kalibre" simgesine çift tıklayın.
+   İpucu: simgeyi Dock'a sürükleyin; tek tıkla açılır.
+   Program kendi penceresinde açılır (Chrome/Edge varsa adres çubuğu olmadan;
+   yoksa Safari'de. Safari'de: Dosya → "Dock'a Ekle" ile tam uygulama penceresi olur).
 
-3) TELEFONDA (iPhone) DENEME:
-   bash ~/Downloads/insaat-erp-v6/mac/TELEFON.command
-   Ekranda https://....trycloudflare.com adresi ve karekod çıkar.
-   iPhone kamerasıyla okutun → Safari'de açılır → Paylaş → "Ana Ekrana Ekle".
-   Ana ekrandaki simgeden açıp TEKRAR giriş yapın.
+3) KAPATMAK:
+   Launchpad → "Kalibre Kapat". (Mac'i kapatmanız da yeterli.)
+   Pencereyi kapatmak programı durdurmaz; simgeye tekrar basınca anında açılır.
 
-Veriler: ~/InsaatERP/veritabani (proje klasörünü silseniz/güncelleseniz de kalır).
-Durdurmak: ilgili Terminal penceresinde Ctrl + C.
+4) TELEFONDA (iPhone) DENEME:
+   "bash " yazıp mac/TELEFON.command dosyasını Terminal'e sürükleyin, Enter.
+   Ekrandaki karekodu iPhone kamerasıyla okutun → Paylaş → "Ana Ekrana Ekle".
+
+Veriler: ~/InsaatERP/veritabani (program klasörünü güncelleseniz de kalır).
+Sorun olursa: ~/InsaatERP/uygulama.log dosyasını gönderin.
 ÖNEMLİ: keys/lisans_private.pem dosyasını yedekleyin.
