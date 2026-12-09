@@ -36,6 +36,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("poz:goruntule"), { href: "/poz-kutuphanesi", etiket: "Poz Kütüphanesi", ikon: "poz" }),
         ...oge(y("cari:goruntule"), { href: "/cariler", etiket: "Cariler", ikon: "cari" }),
         ...oge(y("personel:yonet"), { href: "/personel", etiket: "Personel", ikon: "saha" }),
+        ...oge(y("ik:yonet"), { href: "/ik", etiket: "İnsan Kaynakları", ikon: "ik" }),
         ...oge(y("saha:giris"), { href: "/ekipmanlar", etiket: "Ekipmanlar", ikon: "rapor" }),
       ],
     },

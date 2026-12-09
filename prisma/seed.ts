@@ -85,6 +85,7 @@ async function demo() {
     await demoSaha();
     await demoSozlesme();
     await demoFinans();
+    await demoIk();
     return console.log("• Demo veri zaten var.");
   }
   const [isveren, beton, demir, taseron] = await Promise.all([
@@ -147,6 +148,34 @@ async function demo() {
   await demoSaha();
   await demoSozlesme();
   await demoFinans();
+  await demoIk();
+}
+
+/** İK demo: organizasyon, belge süreleri (biri geçmiş, biri yaklaşan), SGK eksiği, bekleyen izin */
+async function demoIk() {
+  if (await prisma.orgBirimi.count()) return;
+  const proje = await prisma.proje.findUnique({ where: { kod: "DEMO-01" } });
+  const kisi = (ad: string) => prisma.personel.findFirst({ where: { adSoyad: ad } });
+  const [ahmet, mehmet, hasan, ali, mustafa, ibrahim, veli] = await Promise.all(["Ahmet Yılmaz", "Mehmet Kaya", "Hasan Demir", "Ali Çelik", "Mustafa Şahin", "İbrahim Aydın", "Veli Arslan"].map(kisi));
+  if (!proje || !ahmet || !mehmet || !hasan || !ali || !mustafa || !ibrahim || !veli) return;
+  const gun = (g: number) => { const t = new Date(); t.setUTCHours(0, 0, 0, 0); return new Date(t.getTime() + g * 86_400_000); };
+  const gm = await prisma.orgBirimi.create({ data: { ad: "Genel Müdürlük", siraNo: 0 } });
+  await prisma.orgBirimi.create({ data: { ad: "Teknik Ofis", parentId: gm.id, siraNo: 1 } });
+  const santiye = await prisma.orgBirimi.create({ data: { ad: "DEMO-01 Şantiye Ekibi", parentId: gm.id, projeId: proje.id, siraNo: 2 } });
+  await prisma.personel.update({ where: { id: ahmet.id }, data: { iseGiris: new Date("2019-05-15"), sgkGirisTarihi: new Date("2019-05-15"), dogumTarihi: new Date("1982-04-10"), tcKimlikNo: "10000000146", orgBirimiId: santiye.id } });
+  for (const k of [mehmet, hasan, ali, ibrahim]) await prisma.personel.update({ where: { id: k.id }, data: { sgkGirisTarihi: k.iseGiris, orgBirimiId: santiye.id, yoneticiPersonelId: ahmet.id } });
+  await prisma.personel.update({ where: { id: mustafa.id }, data: { orgBirimiId: santiye.id, yoneticiPersonelId: ahmet.id } });
+  await prisma.personelBelgesi.createMany({
+    data: [
+      { personelId: ahmet.id, tur: "ISG_EGITIMI", ad: "Temel İSG eğitimi (16 saat)", verilisTarihi: gun(-353), gecerlilikBitis: gun(12) },
+      { personelId: ibrahim.id, tur: "OPERATOR_BELGESI", ad: "Kazıcı yükleyici operatör belgesi", belgeNo: "OPR-55821", verilisTarihi: gun(-1830), gecerlilikBitis: gun(-5) },
+      { personelId: mehmet.id, tur: "SAGLIK_RAPORU", ad: "İşe giriş sağlık raporu", verilisTarihi: gun(-160), gecerlilikBitis: gun(200) },
+      { personelId: veli.id, tur: "MESLEKI_YETERLILIK", ad: "Duvarcı MYK belgesi", belgeNo: "MYK-12/3344", verilisTarihi: gun(-400), gecerlilikBitis: gun(25) },
+    ],
+  });
+  await prisma.izinKaydi.create({ data: { personelId: mehmet.id, tur: "MAZERET", baslangic: gun(3), bitis: gun(4), gun: 2, durum: "ONAYDA", aciklama: "Düğün" } });
+  await prisma.izinKaydi.create({ data: { personelId: ahmet.id, tur: "YILLIK", baslangic: new Date("2026-08-03"), bitis: new Date("2026-08-15"), gun: 11, durum: "ONAYLANDI" } });
+  console.log("✔ Demo İK: organizasyon, belgeler, izinler.");
 }
 
 /** Finans demo: banka hesabı, kasa, alınan çek, verilen teminat mektubu, vadeli alış faturası */

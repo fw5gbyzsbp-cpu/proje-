@@ -1,4 +1,5 @@
-import { Plus, Search } from "lucide-react";
+import Link from "next/link";
+import { IdCard, Plus, Search } from "lucide-react";
 import type { Meslek, Personel, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sayfaYetkisi, yetkiVar } from "@/modules/yetki/guard";
@@ -64,6 +65,7 @@ export default async function PersonelSayfasi({ searchParams }: { searchParams: 
                     {!p.aktif && <Rozet renk="kirmizi">Pasif</Rozet>}
                     <span className="rakam ml-auto text-xs text-slate-500">{UCRET[p.ucretTipi]}{fiyat && ucret(p) ? ` · ${formatPara(ucret(p))}` : ""}</span>
                   </summary>
+                  <Link href={`/personel/${p.id}`} className="mt-3 inline-flex items-center gap-1 text-sm text-marka-700 hover:underline"><IdCard className="size-4" /> Özlük dosyası (belgeler, izinler, SGK)</Link>
                   <div className="mt-3"><PersonelFormu personel={p} meslekler={meslekler} taseronlar={taseronlar} /></div>
                 </details>
               </li>

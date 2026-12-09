@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
 import { mevcutKullanici } from "@/modules/auth/oturum";
-import { projeYetkisiVar } from "@/modules/yetki/guard";
+import { projeYetkisiVar, yetkiVar } from "@/modules/yetki/guard";
 import { aylikPuantaj } from "@/modules/puantaj/aylik";
 import { PUANTAJ_KODU } from "@/modules/saha/hesap";
 
@@ -16,12 +16,13 @@ export async function GET(req: Request) {
   const projeId = q.get("projeId") ?? "";
   const proje = await prisma.proje.findUnique({ where: { id: projeId } }).catch(() => null);
   if (!proje) return new Response("Bulunamadı", { status: 404 });
-  if (!projeYetkisiVar(u, projeId, "saha:giris") && !projeYetkisiVar(u, projeId, "personel:yonet")) return new Response("Yetkisiz", { status: 403 });
+  const ik = yetkiVar(u, "ik:yonet"); // İK tüm şantiyelerin bordro aktarımını alır
+  if (!ik && !projeYetkisiVar(u, projeId, "saha:giris") && !projeYetkisiVar(u, projeId, "personel:yonet")) return new Response("Yetkisiz", { status: 403 });
   const fiyat = projeYetkisiVar(u, projeId, "fiyat:goruntule");
   const a = await aylikPuantaj(projeId, q.get("ay") ?? undefined);
 
   if (q.get("bicim") === "bordro") {
-    if (!projeYetkisiVar(u, projeId, "personel:yonet")) return new Response("Yetkisiz", { status: 403 });
+    if (!ik && !projeYetkisiVar(u, projeId, "personel:yonet")) return new Response("Yetkisiz", { status: 403 });
     const satirlar = [["TC Kimlik No", "Ad Soyad", "Meslek", "Taşeron", "Ücret Tipi", "Çalışılan Gün", "Ücretli İzin/Tatil", "Raporlu Gün", "Ücretsiz İzin", "Devamsız", "Fazla Mesai Saat"]];
     for (const s of a.satirlar.filter((x) => !x.taseron)) {
       satirlar.push([s.tcKimlikNo ?? "", s.adSoyad, s.meslek, "", s.ucretTipi, s.calisilanGun.toString().replace(".", ","), s.ucretliIzin.toString(), String(s.raporlu), String(s.ucretsizIzin), String(s.devamsiz), s.mesaiSaat.toString().replace(".", ",")]);
