@@ -79,7 +79,7 @@ export async function metrajToplamlari(tx: Tx | typeof prisma, sozlesmeId: strin
 export async function hakedisYenidenHesapla(tx: Tx, hakedisId: string, elle?: Map<string, string>) {
   const h = await tx.hakedis.findUniqueOrThrow({
     where: { id: hakedisId },
-    include: { sozlesme: { include: { kalemler: { orderBy: { siraNo: "asc" } } } }, kalemler: true, kesintiler: true, taseronIscilikPuantajlari: true, taseronKesintileri: true },
+    include: { sozlesme: { include: { kalemler: { orderBy: { siraNo: "asc" } } } }, kalemler: true, kesintiler: true, taseronIscilikPuantajlari: true, taseronKesintileri: true, malzemeMutabakatlari: { include: { kalemler: true } } },
   });
   const s = h.sozlesme;
   const onceki = await tx.hakedis.findFirst({ where: { sozlesmeId: s.id, no: { lt: h.no }, durum: { not: "REDDEDILDI" } }, orderBy: { no: "desc" }, include: { kalemler: true } });
@@ -108,6 +108,10 @@ export async function hakedisYenidenHesapla(tx: Tx, hakedisId: string, elle?: Ma
   const elleKesinti = h.kesintiler.filter((k) => k.elle);
   const elleToplam = elleKesinti.reduce((t, k) => t.add(k.tutar), d(0));
   const taseronKesinti = h.taseronKesintileri.filter((k) => !k.deletedAt).map((k) => ({ tip: "MALZEME_BEDELI" as const, aciklama: `Taşeron kesintisi: ${k.aciklama}`, tutar: k.tutar }));
+  for (const m of h.malzemeMutabakatlari) {
+    const t = m.kalemler.reduce((x, k) => x.add(k.kesintiTutari), d(0));
+    if (t.gt(0)) taseronKesinti.push({ tip: "MALZEME_BEDELI", aciklama: `Malzeme mutabakatı (${m.donemBit.toISOString().slice(0, 10).split("-").reverse().join(".")} itibarıyla fazla kullanım)`, tutar: t });
+  }
 
   const r = hakedisHesapla({
     kalemler: kalemGirdi, ekIsTutari: ekIs, oncekiKumulatifIsTutari: oncekiToplam, oncekiEkIsTutari: oncekiEk, fiyatFarki: h.fiyatFarki,
@@ -171,6 +175,7 @@ export async function hakedisBaglariCoz(tx: Tx, hakedisId: string) {
   await tx.yesilDefterKaydi.updateMany({ where: { hakedisId }, data: { hakedisId: null } });
   await tx.taseronIscilikPuantaji.updateMany({ where: { hakedisId }, data: { hakedisId: null } });
   await tx.taseronKesintisi.updateMany({ where: { hakedisId }, data: { hakedisId: null } });
+  await tx.malzemeMutabakati.updateMany({ where: { hakedisId }, data: { hakedisId: null, durum: "TASLAK" } });
 }
 
 /** Onaylanan hakediş: gider sözleşmesinde bu dönem kalem işi + fiyat farkı maliyete yazılır (ek iş puantajı zaten yazılı) */

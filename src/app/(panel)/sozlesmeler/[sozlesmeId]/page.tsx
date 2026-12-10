@@ -80,6 +80,13 @@ export default async function SozlesmeDetay({ params }: { params: Promise<{ sozl
         </div>
       )}
 
+      {s.tip === "TASERON" && onayli && (
+        <Kart className="mb-5" govdeSinifi="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm">Taşerona depodan verilen malzeme ile yaptığı işin gerektirdiği miktarı karşılaştırın; fazlası hakedişten kesilir.</span>
+          <Link href={`/sozlesmeler/${s.id}/mutabakat`} className={butonSinifi("ikincil", true)}>Malzeme mutabakatı</Link>
+        </Kart>
+      )}
+
       {onayli && (
         <Kart className="mb-5" baslik="Hakedişler" aciklama={gelir ? "İşverene kesilen hakedişler (gelir)" : "Karşı tarafa ödenecek hakedişler; onaylanınca proje maliyetine yazılır."}>
           {s.hakedisler.length > 0 && (

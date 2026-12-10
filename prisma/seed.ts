@@ -7,6 +7,7 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
 import { SISTEM_ROLLERI, SURUM_YETKI_EKLERI } from "../src/modules/yetki/katalog";
 import { sahaGirisleriniStogaAktar } from "../src/modules/stok/aktar";
+import { gunNo, gunTarih, planla } from "../src/modules/program/hesap";
 
 const prisma = new PrismaClient();
 const DEMO = process.argv.includes("--demo");
@@ -112,6 +113,7 @@ async function demo() {
     await demoSozlesme();
     await demoFinans();
     await demoIk();
+    await demoIsProgrami();
     return console.log("• Demo veri zaten var.");
   }
   const [isveren, beton, demir, taseron] = await Promise.all([
@@ -175,6 +177,66 @@ async function demo() {
   await demoSozlesme();
   await demoFinans();
   await demoIk();
+  await demoIsProgrami();
+}
+
+/** İş programı demo: özet başlıklar, keşfe bağlı iş kalemleri, bağımlılıklar ve geçmiş ilerleme kayıtları */
+async function demoIsProgrami() {
+  const proje = await prisma.proje.findUnique({ where: { kod: "DEMO-01" } });
+  if (!proje || (await prisma.aktivite.count({ where: { projeId: proje.id } }))) return;
+  const kalemler = await prisma.kesifKalemi.findMany({ where: { grup: false, revizyon: { gecerliButce: true, kesif: { projeId: proje.id } } } });
+  const kalem = (poz: string) => kalemler.find((k) => k.pozNo === poz)?.id ?? null;
+  const T = (s: string) => new Date(`${s}T00:00:00Z`);
+  const liste: [string, string, string | null, string | null, number][] = [
+    ["A-100", "Kaba inşaat", null, null, 1],
+    ["A-110", "Hafriyat", "A-100", "FRM-HAFR", 25],
+    ["A-120", "Betonarme kalıbı", "A-100", "15.180.1003", 120],
+    ["A-130", "Donatı Ø8-Ø12", "A-100", "15.160.1003", 110],
+    ["A-140", "Donatı Ø14-Ø32", "A-100", "15.160.1004", 110],
+    ["A-150", "Beton dökümü", "A-100", "15.150.1005", 120],
+    ["A-200", "Duvar ve sıva", null, null, 1],
+    ["A-210", "19'luk bims duvar", "A-200", "FRM-BIMS-19", 60],
+    ["A-220", "13,5'luk bims duvar", "A-200", "FRM-BIMS-13", 45],
+    ["A-230", "İç cephe sıva", "A-200", "15.275.1101", 75],
+  ];
+  const id = new Map<string, string>();
+  let sira = 0;
+  for (const [kod, ad, ust, poz, sure] of liste) {
+    const a = await prisma.aktivite.create({ data: { projeId: proje.id, kod, ad, parentId: ust ? id.get(ust)! : null, kesifKalemiId: poz ? kalem(poz) : null, planBaslangic: T("2026-03-10"), planBitis: T("2026-03-10"), sureGun: sure, siraNo: ++sira } });
+    id.set(kod, a.id);
+  }
+  const bag: [string, string, "FS" | "SS", number][] = [
+    ["A-110", "A-120", "FS", 0], ["A-120", "A-130", "SS", 5], ["A-120", "A-140", "SS", 5], ["A-120", "A-150", "SS", 10],
+    ["A-150", "A-210", "FS", -30], ["A-210", "A-220", "SS", 15], ["A-220", "A-230", "FS", 0],
+  ];
+  for (const [o, s2, tip, g] of bag) await prisma.aktiviteBagimliligi.create({ data: { oncekiId: id.get(o)!, sonrakiId: id.get(s2)!, tip, gecikmeGun: g } });
+  // Tarihleri bağımlılıklardan hesapla (uygulamadaki ile aynı hesap)
+  const yaprak = liste.filter(([k]) => !liste.some(([, , ust]) => ust === k));
+  const sonuc = planla(yaprak.map(([k, , , , sure]) => ({ id: k, bas: gunNo(T("2026-03-10")), sure })), bag.map(([o, s2, tip, g]) => ({ oncekiId: o, sonrakiId: s2, tip, gecikmeGun: g })));
+  for (const [k, r] of sonuc) await prisma.aktivite.update({ where: { id: id.get(k)! }, data: { planBaslangic: gunTarih(r.bas), planBitis: gunTarih(r.bit) } });
+  for (const ust of ["A-100", "A-200"]) {
+    const alt = liste.filter(([, , u]) => u === ust).map(([k]) => sonuc.get(k)!);
+    const b = Math.min(...alt.map((x) => x.bas)), e = Math.max(...alt.map((x) => x.bit));
+    await prisma.aktivite.update({ where: { id: id.get(ust)! }, data: { planBaslangic: gunTarih(b), planBitis: gunTarih(e), sureGun: e - b + 1 } });
+  }
+  const ilerleme: [string, string, number][] = [
+    ["A-110", "2026-03-25", 50], ["A-110", "2026-04-10", 100],
+    ["A-120", "2026-05-15", 30], ["A-120", "2026-07-01", 70], ["A-120", "2026-08-20", 100],
+    ["A-130", "2026-05-20", 25], ["A-130", "2026-07-10", 70], ["A-130", "2026-08-15", 100],
+    ["A-140", "2026-05-20", 20], ["A-140", "2026-07-10", 65], ["A-140", "2026-08-15", 100],
+    ["A-150", "2026-06-15", 40], ["A-150", "2026-09-01", 80], ["A-150", "2026-09-30", 100],
+    ["A-210", "2026-09-15", 35], ["A-210", "2026-11-25", 80],
+    ["A-220", "2026-10-01", 20], ["A-220", "2026-11-25", 50],
+    ["A-230", "2026-12-01", 20],
+  ];
+  for (const [k, t, y] of ilerleme) await prisma.ilerlemeKaydi.create({ data: { aktiviteId: id.get(k)!, tarih: T(t), fizikselYuzde: y, aciklama: "Demo" } });
+  for (const [k] of yaprak) {
+    const kayit = ilerleme.filter(([x]) => x === k);
+    if (!kayit.length) continue;
+    const son = kayit.at(-1)!;
+    await prisma.aktivite.update({ where: { id: id.get(k)! }, data: { gercekBaslangic: T(kayit[0][1]), gercekBitis: son[2] >= 100 ? T(son[1]) : null } });
+  }
+  console.log("✔ Demo iş programı (10 aktivite, 7 bağımlılık) oluşturuldu.");
 }
 
 /** İK demo: organizasyon, belge süreleri (biri geçmiş, biri yaklaşan), SGK eksiği, bekleyen izin */

@@ -79,11 +79,11 @@ const hareketSema = z.object({
 export async function stokGiris(_: EylemSonucu, fd: FormData) {
   return eylem(async () => {
     const o = formNesnesi(fd);
-    const v = hareketSema.extend({ birimMaliyet: opsSayi({ min: 0 }) }).parse(o);
+    const v = hareketSema.extend({ birimMaliyet: opsSayi({ min: 0 }), taseronCariId: opsUuid }).parse(o);
     const { u, depo } = await depoYetkisi(v.depoId);
     const t = tarihDate(v.tarih); bugunMu(t);
     const m = await prisma.malzeme.findUniqueOrThrow({ where: { id: v.malzemeId } });
-    const h = await prisma.stokHareketi.create({ data: { depoId: depo.id, malzemeId: m.id, tip: "GIRIS", tarih: t, miktar: v.miktar, birimMaliyet: v.birimMaliyet ?? null, kaynakTipi: "MANUEL", aciklama: v.aciklama ?? null, olusturanId: u.id } });
+    const h = await prisma.stokHareketi.create({ data: { depoId: depo.id, malzemeId: m.id, tip: "GIRIS", tarih: t, miktar: v.miktar, birimMaliyet: v.birimMaliyet ?? null, taseronCariId: v.taseronCariId ?? null, kaynakTipi: "MANUEL", aciklama: v.aciklama ?? null, olusturanId: u.id } });
     await auditLog({ userId: u.id, varlik: "StokHareketi", varlikId: h.id, islem: "GIRIS", sonraki: h });
     yenile();
     return `${depo.ad}: ${m.ad} +${d(v.miktar).toNumber().toLocaleString("tr-TR")} ${BIRIM_ETIKET[m.birim]} girildi.`;

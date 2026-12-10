@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, FileBarChart, FileUp, ClipboardList, FileSignature, FolderOpen, HardHat, ListChecks, Pencil, Receipt, ShoppingCart, Truck, Users, Warehouse } from "lucide-react";
+import { Calculator, FileBarChart, FileUp, ClipboardList, FileSignature, FolderOpen, GanttChart, HardHat, ListChecks, Pencil, Receipt, Scale, ShoppingCart, Truck, Users, Warehouse } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { projeSayfasi } from "@/modules/proje/service";
 import { projeYetkisiVar } from "@/modules/yetki/guard";
@@ -41,6 +41,7 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/kesif`, ad: "Keşif & Bütçe", ikon: Calculator, aktif: kesifGor },
     { href: `/projeler/${projeId}/dolayli`, ad: "Dolaylı Maliyetler", ikon: Receipt, aktif: teklifGor },
     { href: `/projeler/${projeId}/teklifler`, ad: "Teklifler", ikon: FileSignature, aktif: teklifGor },
+    { href: `/projeler/${projeId}/is-programi`, ad: "İş Programı", ikon: GanttChart, aktif: true },
     { href: `/projeler/${projeId}/asamalar`, ad: "Proje Aşamaları", ikon: ListChecks, aktif: true },
     { href: `/projeler/${projeId}/raporlar`, ad: "Raporlar", ikon: FileBarChart, aktif: true },
     { href: `/projeler/${projeId}/ice-aktar`, ad: "Excel'den Aktar", ikon: FileUp, aktif: projeYetkisiVar(u, projeId, "saha:kilitli-duzenle") },
@@ -54,6 +55,7 @@ export default async function ProjeDetay({ params }: { params: Promise<{ projeId
     { href: `/projeler/${projeId}/demir`, ad: "Demir Girişi", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/duvar`, ad: "Bims / Tuğla", ikon: Truck, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/depo?depo=${depoId ?? ""}`, ad: "Şantiye Deposu", ikon: Warehouse, aktif: !!depoId && projeYetkisiVar(u, projeId, "depo:yonet") },
+    { href: `/projeler/${projeId}/malzeme-karsilastirma`, ad: "Beton & Demir Karşılaştırma", ikon: Scale, aktif: kesifGor || projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/imalat`, ad: "İmalat / İlerleme", ikon: ListChecks, aktif: projeYetkisiVar(u, projeId, "saha:giris") },
     { href: `/projeler/${projeId}/gunluk-rapor`, ad: "Günlük Rapor", ikon: ClipboardList, aktif: true },
   ];
