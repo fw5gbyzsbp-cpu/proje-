@@ -7,7 +7,7 @@ import { EylemFormu, GonderButonu } from "@/components/form";
 import { Alan, Girdi, SayiGirdi, Secim, clsx } from "@/components/ui";
 
 export function IkSekmeleri({ aktif }: { aktif: string }) {
-  const s = [{ href: "/ik", ad: "Özet" }, { href: "/ik/izinler", ad: "İzinler" }, { href: "/ik/belgeler", ad: "Belgeler" }, { href: "/ik/organizasyon", ad: "Organizasyon" }, { href: "/personel", ad: "Personel listesi" }];
+  const s = [{ href: "/ik", ad: "Özet" }, { href: "/ik/izinler", ad: "İzinler" }, { href: "/ik/belgeler", ad: "Belgeler" }, { href: "/ik/organizasyon", ad: "Organizasyon" }, { href: "/ik/bordro", ad: "Bordro" }, { href: "/personel", ad: "Personel listesi" }];
   return (
     <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 print:hidden">
       {s.map((x) => (

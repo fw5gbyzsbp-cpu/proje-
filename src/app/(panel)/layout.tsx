@@ -32,6 +32,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("sozlesme:goruntule"), { href: "/sozlesmeler", etiket: "Sözleşme & Hakediş", ikon: "sozlesme" }),
         ...oge(y("finans:goruntule"), { href: "/finans", etiket: "Finans", ikon: "finans" }),
         ...oge(y("depo:yonet"), { href: "/depo", etiket: "Depo & Stok", ikon: "depo" }),
+        ...oge(y("satis:goruntule"), { href: "/satis", etiket: "Satış", ikon: "satis" }),
       ],
     },
     {
@@ -41,6 +42,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("cari:goruntule"), { href: "/cariler", etiket: "Cariler", ikon: "cari" }),
         ...oge(y("personel:yonet"), { href: "/personel", etiket: "Personel", ikon: "saha" }),
         ...oge(y("ik:yonet"), { href: "/ik", etiket: "İnsan Kaynakları", ikon: "ik" }),
+        ...oge(y("bordro:yonet"), { href: "/ik/bordro", etiket: "Bordro", ikon: "bordro" }),
         ...oge(y("saha:giris"), { href: "/ekipmanlar", etiket: "Ekipmanlar", ikon: "rapor" }),
       ],
     },

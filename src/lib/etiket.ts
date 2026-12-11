@@ -19,7 +19,7 @@ export const BELGE_DURUM: Record<BelgeDurumu, { ad: string; renk: "gri" | "yesil
   IPTAL: { ad: "İptal", renk: "gri" },
 };
 
-export const CARI_TIP: Record<CariTipi, string> = { TEDARIKCI: "Tedarikçi", TASERON: "Taşeron", ISVEREN: "İşveren", DIGER: "Diğer" };
+export const CARI_TIP: Record<CariTipi, string> = { TEDARIKCI: "Tedarikçi", TASERON: "Taşeron", ISVEREN: "İşveren", MUSTERI: "Müşteri (alıcı)", DIGER: "Diğer" };
 
 export const tarihTR = (t: Date | null | undefined) => (t ? t.toLocaleDateString("tr-TR", { timeZone: "UTC" }) : "—");
 export const zamanTR = (t: Date | null | undefined) => (t ? t.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "—");

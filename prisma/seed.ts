@@ -8,6 +8,7 @@ import { hash } from "@node-rs/argon2";
 import { SISTEM_ROLLERI, SURUM_YETKI_EKLERI } from "../src/modules/yetki/katalog";
 import { sahaGirisleriniStogaAktar } from "../src/modules/stok/aktar";
 import { gunNo, gunTarih, planla } from "../src/modules/program/hesap";
+import { ayEkle, kdvHesapla, odemePlani } from "../src/modules/satis/hesap";
 
 const prisma = new PrismaClient();
 const DEMO = process.argv.includes("--demo");
@@ -114,6 +115,7 @@ async function demo() {
     await demoFinans();
     await demoIk();
     await demoIsProgrami();
+    await demoSatis();
     return console.log("• Demo veri zaten var.");
   }
   const [isveren, beton, demir, taseron] = await Promise.all([
@@ -178,9 +180,51 @@ async function demo() {
   await demoFinans();
   await demoIk();
   await demoIsProgrami();
+  await demoSatis();
 }
 
 /** İş programı demo: özet başlıklar, keşfe bağlı iş kalemleri, bağımlılıklar ve geçmiş ilerleme kayıtları */
+/** Satış demo: A Blok bağımsız bölümleri (8 kat × 3 daire + 2 dükkân), bir satış ve bir rezervasyon (tahsilat yok) */
+async function demoSatis() {
+  const proje = await prisma.proje.findUnique({ where: { kod: "DEMO-01" } });
+  if (!proje || (await prisma.bagimsizBolum.count({ where: { projeId: proje.id } }))) return;
+  const bolumler: Prisma.BagimsizBolumCreateManyInput[] = [
+    { projeId: proje.id, kod: "A-D1", blok: "A", kat: "Zemin", katSira: 0, no: "D1", tip: "DUKKAN", brutM2: 145, netM2: 128, cephe: "Cadde", listeFiyati: 9_800_000 },
+    { projeId: proje.id, kod: "A-D2", blok: "A", kat: "Zemin", katSira: 0, no: "D2", tip: "DUKKAN", brutM2: 110, netM2: 96, cephe: "Cadde", listeFiyati: 7_600_000 },
+  ];
+  const tipler = [["3+1", 145, 122, "Güney"], ["2+1", 105, 88, "Doğu"], ["3+1", 150, 126, "Batı"]] as const;
+  let no = 1;
+  for (let kat = 1; kat <= 8; kat++) for (const [oda, brut, net, cephe] of tipler) {
+    const fiyat = Math.round((brut * 52_000 * (1 + (kat - 1) * 0.015)) / 10_000) * 10_000;
+    bolumler.push({ projeId: proje.id, kod: `A-${no}`, blok: "A", kat: String(kat), katSira: kat, no: String(no), tip: "DAIRE", odaSayisi: oda, brutM2: brut, netM2: net, cephe, listeFiyati: fiyat, durum: kat === 8 && no % 3 === 0 ? "ARSA_SAHIBI" : "SATISTA" });
+    no++;
+  }
+  await prisma.bagimsizBolum.createMany({ data: bolumler });
+  const admin = await prisma.user.findFirst({ where: { eposta: "admin@firma.local" } });
+  const bugun = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const satislar = [
+    { kod: "A-5", unvan: "Mehmet Kaya", tel: "0532 410 22 18", durum: "SATILDI" as const, fiyat: 7_900_000, pesinat: 2_000_000, taksit: 24 },
+    { kod: "A-11", unvan: "Zeynep Arslan", tel: "0544 908 31 60", durum: "REZERVE" as const, fiyat: 5_800_000, pesinat: 250_000, taksit: 12 },
+  ];
+  let sira = 1;
+  for (const x of satislar) {
+    const b = await prisma.bagimsizBolum.findUniqueOrThrow({ where: { projeId_kod: { projeId: proje.id, kod: x.kod } } });
+    const c = await prisma.cari.create({ data: { kod: `MUS-${String(sira).padStart(4, "0")}`, unvan: x.unvan, tipler: ["MUSTERI"], telefon: x.tel } });
+    const { fiyat, kdv, toplam } = kdvHesapla(x.fiyat, 1);
+    const plan = odemePlani({ toplam, pesinat: x.pesinat, pesinatTarihi: bugun, taksitSayisi: x.taksit, ilkVade: ayEkle(bugun, 1), periyotAy: 1, araOdemeler: [], kredi: null });
+    await prisma.bolumSatisi.create({
+      data: {
+        no: `ST-${bugun.getUTCFullYear()}-${String(sira).padStart(4, "0")}`, bolumId: b.id, cariId: c.id, tarih: bugun, durum: x.durum, satisFiyati: fiyat, kdvOrani: 1, kdvTutari: kdv, toplamTutar: toplam,
+        rezervasyonBitis: x.durum === "REZERVE" ? new Date(bugun.getTime() + 7 * 86_400_000) : null, olusturanId: admin?.id ?? null,
+        taksitler: { create: plan.map((p, i) => ({ siraNo: i + 1, tur: p.tur, vadeTarihi: p.vade, tutar: p.tutar, aciklama: p.aciklama ?? null })) },
+      },
+    });
+    await prisma.bagimsizBolum.update({ where: { id: b.id }, data: { durum: x.durum === "SATILDI" ? "SATILDI" : "REZERVE" } });
+    sira++;
+  }
+  console.log(`✔ Demo satış: ${bolumler.length} bağımsız bölüm, 1 satış, 1 rezervasyon.`);
+}
+
 async function demoIsProgrami() {
   const proje = await prisma.proje.findUnique({ where: { kod: "DEMO-01" } });
   if (!proje || (await prisma.aktivite.count({ where: { projeId: proje.id } }))) return;

@@ -5,10 +5,11 @@ import { erisilebilirProjeIdleri, projeYetkisiVar, yetkiVar } from "@/modules/ye
 import { bekleyenOnaylar } from "@/modules/onay/service";
 import { faturaOdemeleri } from "@/modules/finans/service";
 import { stokDurumu } from "@/modules/stok/service";
+import { alacaklar } from "@/modules/satis/service";
 import { d, formatPara } from "@/lib/para";
 
 export type BildirimSeviye = "kritik" | "uyari" | "bilgi";
-export type BildirimKategori = "Onay" | "Finans" | "İK" | "Saha" | "Depo" | "Lisans";
+export type BildirimKategori = "Onay" | "Finans" | "İK" | "Saha" | "Depo" | "Satış" | "Lisans";
 export interface Bildirim { anahtar: string; seviye: BildirimSeviye; kategori: BildirimKategori; baslik: string; detay?: string; href: string; tarih?: Date }
 
 const GUN = 86_400_000;
@@ -69,6 +70,19 @@ export async function bildirimler(u: OturumKullanicisi): Promise<Bildirim[]> {
   if (yetkiVar(u, "depo:yonet")) {
     const eksi = (await stokDurumu(projeIdleri === "TUMU" ? {} : { depo: { OR: [{ projeId: null }, { projeId: { in: projeIdleri } }] } })).filter((x) => x.miktar.lt(0));
     if (eksi.length) liste.push({ anahtar: "eksi-stok", seviye: "uyari", kategori: "Depo", baslik: `${eksi.length} kalemde eksi stok var`, detay: "Sayım veya eksik giriş kontrol edin", href: "/depo" });
+  }
+  // Satış: vadesi geçmiş taksitler (alıcı başına tek satır) ve süresi dolan rezervasyonlar
+  const satisProjeleri = projeler.filter((p) => projeYetkisiVar(u, p.id, "satis:yonet")).map((p) => p.id);
+  if (satisProjeleri.length) {
+    const gec = (await alacaklar(satisProjeleri, b)).filter((t) => t.durum === "GECIKTI");
+    const satisa = new Map<string, typeof gec>();
+    for (const t of gec) satisa.set(t.satis.id, [...(satisa.get(t.satis.id) ?? []), t]);
+    for (const [id, l] of satisa) {
+      const top = l.reduce((x, y) => x.add(y.kalan), d(0));
+      liste.push({ anahtar: `taksit-${id}`, seviye: "kritik", kategori: "Satış", baslik: `${l[0].satis.bolum.kod} gecikmiş ödeme: ${formatPara(top)}`, detay: `${l[0].satis.cari.unvan} · ${l.length} taksit · ilk vade ${tr(l[0].vadeTarihi)} (${sure(l[0].vadeTarihi)})`, href: `/satis/${id}`, tarih: l[0].vadeTarihi });
+    }
+    const rez = await prisma.bolumSatisi.findMany({ where: { durum: "REZERVE", rezervasyonBitis: { lte: new Date(b.getTime() + 2 * GUN) }, bolum: { projeId: { in: satisProjeleri } } }, include: { bolum: { select: { kod: true } }, cari: { select: { unvan: true } } } });
+    for (const r of rez) liste.push({ anahtar: `rez-${r.id}`, seviye: kalan(r.rezervasyonBitis!) < 0 ? "kritik" : "uyari", kategori: "Satış", baslik: `${r.bolum.kod} rezervasyonu ${kalan(r.rezervasyonBitis!) < 0 ? "süresi doldu" : "bitiyor"}`, detay: `${r.cari.unvan} · ${tr(r.rezervasyonBitis!)} (${sure(r.rezervasyonBitis!)})`, href: `/satis/${r.id}`, tarih: r.rezervasyonBitis! });
   }
   // Dün (pazar değilse) günlük raporu yazılmamış projeler
   const dun = new Date(b.getTime() - GUN);

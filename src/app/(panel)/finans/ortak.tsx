@@ -5,7 +5,7 @@ import { formatPara, type Decimal } from "@/lib/para";
 
 const SEKMELER = [
   ["/finans", "Özet & nakit akışı"], ["/finans/hesaplar", "Banka & kasa"], ["/finans/hareketler", "Ödeme / tahsilat"], ["/finans/faturalar", "Faturalar"],
-  ["/finans/cek-senet", "Çek & senet"], ["/finans/teminat", "Teminat mektupları"], ["/finans/cariler", "Cari bakiyeler"],
+  ["/finans/cek-senet", "Çek & senet"], ["/finans/teminat", "Teminat mektupları"], ["/finans/cariler", "Cari bakiyeler"], ["/finans/muhasebe", "Muhasebe aktarımı"],
 ] as const;
 
 export function FinansSekmeleri({ aktif }: { aktif: (typeof SEKMELER)[number][0] }) {

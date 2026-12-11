@@ -6,11 +6,11 @@ import clsx from "clsx";
 import { KalibreAmblem } from "@/components/logo";
 import {
   BadgeCheck, Building2, Calculator, ClipboardList, FileClock, FolderKanban, HardHat, KeyRound, LayoutDashboard, ShoppingCart,
-  Menu as MenuIcon, MonitorSmartphone, Settings, ShieldCheck, Users, X, FileSignature, Landmark, IdCard, Bell, Warehouse } from "lucide-react";
+  Menu as MenuIcon, MonitorSmartphone, Settings, ShieldCheck, Users, X, FileSignature, Landmark, IdCard, Bell, Warehouse, House, Wallet } from "lucide-react";
 
 const IKONLAR = {
   panel: LayoutDashboard, proje: FolderKanban, poz: Calculator, cari: Building2, saha: HardHat,
-  onay: BadgeCheck, satinalma: ShoppingCart, kullanici: Users, rol: ShieldCheck, oturum: MonitorSmartphone, lisans: KeyRound, ayar: Settings, denetim: FileClock, rapor: ClipboardList, sozlesme: FileSignature, finans: Landmark, ik: IdCard, bildirim: Bell, depo: Warehouse,
+  onay: BadgeCheck, satinalma: ShoppingCart, kullanici: Users, rol: ShieldCheck, oturum: MonitorSmartphone, lisans: KeyRound, ayar: Settings, denetim: FileClock, rapor: ClipboardList, sozlesme: FileSignature, finans: Landmark, ik: IdCard, bildirim: Bell, depo: Warehouse, satis: House, bordro: Wallet,
 };
 
 export type MenuOgesi = { href: string; etiket: string; ikon: keyof typeof IKONLAR; yakinda?: boolean; rozet?: number };
@@ -19,7 +19,10 @@ export type MenuGrubu = { baslik: string; ogeler: MenuOgesi[] };
 export function YanMenu({ gruplar, ust, alt }: { gruplar: MenuGrubu[]; ust: ReactNode; alt: ReactNode }) {
   const [acik, setAcik] = useState(false);
   const yol = usePathname();
-  const aktif = (h: string) => (h === "/" ? yol === "/" : yol === h || yol.startsWith(h + "/"));
+  const eslesir = (h: string) => (h === "/" ? yol === "/" : yol === h || yol.startsWith(h + "/"));
+  // En uzun eşleşen menü öğesi seçili görünür (/ik/bordro açıkken /ik değil)
+  const enIyi = gruplar.flatMap((g) => g.ogeler.map((o) => o.href)).filter(eslesir).sort((a, b) => b.length - a.length)[0];
+  const aktif = (h: string) => h === enIyi;
 
   const icerik = (
     <div className="flex h-full flex-col">

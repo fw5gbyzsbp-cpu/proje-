@@ -39,6 +39,7 @@ export const YETKILER = {
 
   // İK (Faz 3)
   "ik:yonet": "Personel özlük, SGK ve İSG takibi",
+  "bordro:yonet": "Bordro hesaplama ve onay (ücret bilgileri)",
   "sozlesme:incele": "Sözleşme taslaklarını incele ve görüş ver",
 
   // Fiyat görünürlüğü (saha mühendisi varsayılan olarak göremez)
@@ -61,6 +62,8 @@ export const YETKILER = {
   "hakedis:onayla": "Hakediş onayla",
   "finans:goruntule": "Banka, kasa, cari bakiyeleri ve nakit akışını görüntüle",
   "finans:yonet": "Ödeme/tahsilat, fatura, çek-senet ve teminat mektubu gir",
+  "satis:goruntule": "Daire/dükkân satış tablosu, alıcılar ve alacakları görüntüle",
+  "satis:yonet": "Bağımsız bölüm tanımla, satış/rezervasyon yap, ödeme planı ve tahsilat gir",
   "muhasebe:aktar": "Muhasebe aktarımı ve API anahtarları",
 } as const;
 
@@ -88,7 +91,7 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
       "gunluk-rapor:yonet", "satinalma:talep", "satinalma:yonet", "depo:yonet",
       "hakedis:hazirla", "hakedis:onayla", "audit:goruntule",
       "teklif:goruntule", "teklif:yonet", "teklif:sonuclandir", "asama:yonet", "dokuman:goruntule", "dokuman:yonet", "sozlesme:incele",
-      "sozlesme:goruntule", "sozlesme:yonet", "finans:goruntule",
+      "sozlesme:goruntule", "sozlesme:yonet", "finans:goruntule", "satis:goruntule",
     ],
   },
   SANTIYE_SEFI: {
@@ -120,7 +123,7 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
       "proje:goruntule", "cari:goruntule", "cari:yonet", "poz:goruntule", "kesif:goruntule",
       "fiyat:goruntule", "hakedis:hazirla", "muhasebe:aktar", "audit:goruntule",
       "teklif:goruntule", "dokuman:goruntule", "dokuman:yonet", "sozlesme:incele", "sozlesme:goruntule",
-      "finans:goruntule", "finans:yonet",
+      "finans:goruntule", "finans:yonet", "satis:goruntule", "satis:yonet", "bordro:yonet",
     ],
   },
   GENEL_MUDUR: {
@@ -128,12 +131,12 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
     yetkiler: [
       "proje:tumunu-gor", "proje:goruntule", "cari:goruntule", "poz:goruntule", "kesif:goruntule", "kesif:onayla", "fiyat:goruntule",
       "teklif:goruntule", "teklif:sonuclandir", "satinalma:talep", "satinalma:yonet", "hakedis:onayla", "dokuman:goruntule", "audit:goruntule",
-      "sozlesme:goruntule", "sozlesme:yonet", "finans:goruntule", "finans:yonet",
+      "sozlesme:goruntule", "sozlesme:yonet", "finans:goruntule", "finans:yonet", "satis:goruntule", "satis:yonet", "bordro:yonet",
     ],
   },
   IK: {
     ad: "İnsan Kaynakları",
-    yetkiler: ["proje:goruntule", "personel:yonet", "ik:yonet", "sozlesme:incele", "dokuman:goruntule", "dokuman:yonet", "asama:yonet"],
+    yetkiler: ["proje:goruntule", "personel:yonet", "ik:yonet", "sozlesme:incele", "dokuman:goruntule", "dokuman:yonet", "asama:yonet", "bordro:yonet"],
   },
 };
 
@@ -142,6 +145,8 @@ export const SISTEM_ROLLERI: Record<SistemRolKodu, { ad: string; yetkiler: Yetki
  * varsa) eklenir. Müşterinin rolden kaldırdığı ESKİ yetkiler geri eklenmez.
  */
 export const SURUM_YETKI_EKLERI: Record<string, Yetki[]> = {
+  "faz5f": ["bordro:yonet"],
+  "faz5d": ["satis:goruntule", "satis:yonet"],
   "faz4b": ["finans:goruntule", "finans:yonet"],
   "faz3d": ["sozlesme:goruntule", "sozlesme:yonet"],
   "faz3c": ["onay-kurali:yonet", "proje:tumunu-gor"],

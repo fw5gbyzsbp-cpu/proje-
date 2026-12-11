@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sayfaYetkisi, yetkiVar } from "@/modules/yetki/guard";
 import { faturaOdemeleri } from "@/modules/finans/service";
 import { faturaEkle, faturaSil } from "@/modules/finans/actions";
+import { efaturaYukle } from "@/modules/efatura/actions";
 import { EylemFormu, GonderButonu } from "@/components/form";
 import { SilButonu } from "@/components/sil-butonu";
 import { Acilir, Alan, Girdi, Kart, Rozet, SayfaBasligi, SayiGirdi, Secim, Tablo, butonSinifi, clsx } from "@/components/ui";
@@ -67,6 +68,19 @@ export default async function Faturalar({ searchParams }: { searchParams: Promis
               </div>
               <div className="space-y-2">{[0, 1, 2, 3].map(satir)}</div>
               <GonderButonu>Faturayı kaydet</GonderButonu>
+            </EylemFormu>
+          </Acilir>
+        </Kart>
+      )}
+      {yonet && (
+        <Kart className="mb-5">
+          <Acilir ozet={<span className={butonSinifi("ikincil")}>e-Fatura XML yükle</span>}>
+            <p className="mt-3 text-sm text-slate-600">GİB e-Fatura / e-Arşiv portalından veya entegratörünüzden indirdiğiniz fatura <b>.xml</b> dosyalarını seçin (birden fazla seçilebilir). Cari, vergi numarasıyla eşleştirilir; yoksa açılır. Aynı fatura ikinci kez aktarılmaz.</p>
+            <EylemFormu eylem={efaturaYukle} sifirla className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+              <Alan etiket="XML dosyaları" zorunlu className="sm:col-span-2"><input type="file" name="dosya" accept=".xml,text/xml,application/xml" multiple required className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm hover:file:bg-slate-200" /></Alan>
+              <Alan etiket="Proje (alış faturaları için)"><Secim name="projeId"><option value="">—</option>{projeler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</Secim></Alan>
+              <Alan etiket="Maliyet bileşeni"><Secim name="bilesen" defaultValue="MALZEME">{BILESEN.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}</Secim></Alan>
+              <div className="sm:col-span-2 lg:col-span-4"><GonderButonu>Faturaları aktar</GonderButonu></div>
             </EylemFormu>
           </Acilir>
         </Kart>

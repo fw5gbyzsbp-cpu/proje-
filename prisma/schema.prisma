@@ -130,6 +130,7 @@ enum CariTipi {
   TEDARIKCI
   TASERON
   ISVEREN
+  MUSTERI // daire / dükkân alıcısı
   DIGER
 }
 
@@ -503,6 +504,7 @@ model Proje {
   cekSenetler               CekSenet[]
   satisSiparisleri          SatisSiparisi[]
   nakitAkisPlanlari         NakitAkisPlani[]
+  bagimsizBolumler          BagimsizBolum[]
 
   @@map("projeler")
 }
@@ -562,6 +564,7 @@ model Cari {
   finansHareketleri         FinansHareketi[]         @relation("FinansCari")
   cekSenetler               CekSenet[]               @relation("CekCari")
   satisSiparisleri          SatisSiparisi[]          @relation("SatisCari")
+  bolumSatislari            BolumSatisi[]            @relation("BolumSatisCari")
 
   @@map("cariler")
 }
@@ -768,6 +771,7 @@ model Personel {
   puantajlar Puantaj[]
   belgeler   PersonelBelgesi[]
   izinler    IzinKaydi[]
+  bordrolar  BordroSatiri[]
 
   @@map("personeller")
 }
@@ -2433,15 +2437,16 @@ model FinansHareketi {
   olusturanId         String?           @db.Uuid
   createdAt           DateTime          @default(now())
 
-  bankaHesabi      BankaHesabi? @relation("HareketBanka", fields: [bankaHesabiId], references: [id])
-  kasa             Kasa?        @relation("HareketKasa", fields: [kasaId], references: [id])
-  hedefBankaHesabi BankaHesabi? @relation("HareketHedefBanka", fields: [hedefBankaHesabiId], references: [id])
-  hedefKasa        Kasa?        @relation("HareketHedefKasa", fields: [hedefKasaId], references: [id])
-  cari             Cari?        @relation("FinansCari", fields: [cariId], references: [id])
-  proje            Proje?       @relation(fields: [projeId], references: [id])
-  fatura           Fatura?      @relation(fields: [faturaId], references: [id])
-  hakedis          Hakedis?     @relation(fields: [hakedisId], references: [id])
-  cekSenet         CekSenet?    @relation(fields: [cekSenetId], references: [id])
+  bankaHesabi      BankaHesabi?    @relation("HareketBanka", fields: [bankaHesabiId], references: [id])
+  kasa             Kasa?           @relation("HareketKasa", fields: [kasaId], references: [id])
+  hedefBankaHesabi BankaHesabi?    @relation("HareketHedefBanka", fields: [hedefBankaHesabiId], references: [id])
+  hedefKasa        Kasa?           @relation("HareketHedefKasa", fields: [hedefKasaId], references: [id])
+  cari             Cari?           @relation("FinansCari", fields: [cariId], references: [id])
+  proje            Proje?          @relation(fields: [projeId], references: [id])
+  fatura           Fatura?         @relation(fields: [faturaId], references: [id])
+  hakedis          Hakedis?        @relation(fields: [hakedisId], references: [id])
+  cekSenet         CekSenet?       @relation(fields: [cekSenetId], references: [id])
+  satisTahsilati   SatisTahsilati?
 
   @@index([cariId, tarih])
   @@index([projeId, tarih])
@@ -2577,4 +2582,194 @@ model NakitAkisKalemi {
 
   @@index([planId, ay])
   @@map("nakit_akis_kalemleri")
+}
+
+// ---------------- Satış: bağımsız bölüm, satış/rezervasyon, ödeme planı, tahsilat ----------------
+
+enum BolumTipi {
+  DAIRE
+  DUKKAN
+  OFIS
+  DEPO
+  OTOPARK
+  DIGER
+}
+
+enum BolumDurumu {
+  SATISTA
+  REZERVE
+  SATILDI
+  ARSA_SAHIBI // kat karşılığı arsa sahibine kalan
+  SATIS_DISI
+}
+
+enum BolumSatisDurumu {
+  REZERVE
+  SATILDI
+  IPTAL
+}
+
+enum TaksitTuru {
+  PESINAT
+  TAKSIT
+  ARA_ODEME
+  KREDI // banka konut kredisi ile ödenecek kısım
+}
+
+model BagimsizBolum {
+  id          String      @id @default(uuid()) @db.Uuid
+  projeId     String      @db.Uuid
+  kod         String // "A-12"
+  blok        String?
+  kat         String // "Bodrum", "Zemin", "3"
+  katSira     Int         @default(0) // sıralama: bodrum -1, zemin 0, 1. kat 1 ...
+  no          String
+  tip         BolumTipi   @default(DAIRE)
+  odaSayisi   String? // "3+1"
+  brutM2      Decimal     @db.Decimal(10, 2)
+  netM2       Decimal?    @db.Decimal(10, 2)
+  cephe       String?
+  listeFiyati Decimal     @db.Decimal(18, 2)
+  durum       BolumDurumu @default(SATISTA)
+  aciklama    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  proje    Proje         @relation(fields: [projeId], references: [id])
+  satislar BolumSatisi[]
+
+  @@unique([projeId, kod])
+  @@map("bagimsiz_bolumler")
+}
+
+model BolumSatisi {
+  id               String           @id @default(uuid()) @db.Uuid
+  no               String           @unique // ST-2026-0001
+  bolumId          String           @db.Uuid
+  cariId           String           @db.Uuid
+  tarih            DateTime         @db.Date
+  durum            BolumSatisDurumu
+  satisFiyati      Decimal          @db.Decimal(18, 2) // KDV hariç
+  kdvOrani         Decimal          @db.Decimal(5, 2)
+  kdvTutari        Decimal          @db.Decimal(18, 2)
+  toplamTutar      Decimal          @db.Decimal(18, 2)
+  rezervasyonBitis DateTime?        @db.Date
+  tapuTarihi       DateTime?        @db.Date
+  teslimTarihi     DateTime?        @db.Date
+  iptalTarihi      DateTime?        @db.Date
+  iptalNedeni      String?
+  aciklama         String?
+  olusturanId      String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  bolum       BagimsizBolum    @relation(fields: [bolumId], references: [id])
+  cari        Cari             @relation("BolumSatisCari", fields: [cariId], references: [id])
+  taksitler   SatisTaksiti[]
+  tahsilatlar SatisTahsilati[]
+
+  @@index([bolumId])
+  @@map("bolum_satislari")
+}
+
+model SatisTaksiti {
+  id         String     @id @default(uuid()) @db.Uuid
+  satisId    String     @db.Uuid
+  siraNo     Int
+  tur        TaksitTuru
+  vadeTarihi DateTime   @db.Date
+  tutar      Decimal    @db.Decimal(18, 2)
+  aciklama   String?
+
+  satis BolumSatisi @relation(fields: [satisId], references: [id], onDelete: Cascade)
+
+  @@index([vadeTarihi])
+  @@map("satis_taksitleri")
+}
+
+/**
+ * Tahsilat finans hareketidir; taksitlere vade sırasıyla (en eski önce) dağıtılır. Hareket silinirse bu kayıt da silinir.
+ */
+model SatisTahsilati {
+  id               String   @id @default(uuid()) @db.Uuid
+  satisId          String   @db.Uuid
+  finansHareketiId String   @unique @db.Uuid
+  createdAt        DateTime @default(now())
+
+  satis          BolumSatisi    @relation(fields: [satisId], references: [id])
+  finansHareketi FinansHareketi @relation(fields: [finansHareketiId], references: [id], onDelete: Cascade)
+
+  @@map("satis_tahsilatlari")
+}
+
+// ---------------- Bordro (taslak hesap; muhasebeci kontrol eder) ----------------
+
+/// Yıllık bordro parametreleri (asgari ücret, SGK/işsizlik oranları, damga, gelir vergisi dilimleri)
+model BordroParametresi {
+  yil             Int      @id
+  asgariBrut      Decimal  @db.Decimal(18, 2)
+  sgkTavanKatsayi Decimal  @default(7.5) @db.Decimal(5, 2)
+  sgkIsci         Decimal  @default(14) @db.Decimal(6, 3)
+  issizlikIsci    Decimal  @default(1) @db.Decimal(6, 3)
+  sgkIsveren      Decimal  @default(20.75) @db.Decimal(6, 3)
+  tesvikPuan      Decimal  @default(5) @db.Decimal(6, 3) // 5 puanlık hazine teşviki
+  issizlikIsveren Decimal  @default(2) @db.Decimal(6, 3)
+  damga           Decimal  @default(0.759) @db.Decimal(6, 3)
+  dilimler        Json // [{ust: 158000, oran: 15}, ..., {ust: null, oran: 40}]
+  ucretlerNet     Boolean  @default(true) // puantaj yevmiyesi ve aylık ücretler net mi
+  updatedAt       DateTime @updatedAt
+
+  @@map("bordro_parametreleri")
+}
+
+enum BordroDurumu {
+  TASLAK
+  ONAYLANDI
+}
+
+model Bordro {
+  id           String       @id @default(uuid()) @db.Uuid
+  yil          Int
+  ay           Int
+  durum        BordroDurumu @default(TASLAK)
+  hesaplayanId String?      @db.Uuid
+  onaylayanId  String?      @db.Uuid
+  onayTarihi   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  satirlar BordroSatiri[]
+
+  @@unique([yil, ay])
+  @@map("bordrolar")
+}
+
+model BordroSatiri {
+  id              String  @id @default(uuid()) @db.Uuid
+  bordroId        String  @db.Uuid
+  personelId      String  @db.Uuid
+  gun             Decimal @db.Decimal(5, 2)
+  fazlaMesaiSaat  Decimal @default(0) @db.Decimal(6, 2)
+  kaynakTutar     Decimal @db.Decimal(18, 2) // puantaj toplamı veya aylık ücret (net/brüt parametreye göre)
+  brut            Decimal @db.Decimal(18, 2)
+  sgkMatrahi      Decimal @db.Decimal(18, 2)
+  sgkIsci         Decimal @db.Decimal(18, 2)
+  issizlikIsci    Decimal @db.Decimal(18, 2)
+  gvMatrahi       Decimal @db.Decimal(18, 2)
+  gelirVergisi    Decimal @db.Decimal(18, 2)
+  gvIstisna       Decimal @db.Decimal(18, 2)
+  damga           Decimal @db.Decimal(18, 2)
+  damgaIstisna    Decimal @db.Decimal(18, 2)
+  net             Decimal @db.Decimal(18, 2)
+  sgkIsveren      Decimal @db.Decimal(18, 2)
+  issizlikIsveren Decimal @db.Decimal(18, 2)
+  maliyet         Decimal @db.Decimal(18, 2)
+  kumulatifMatrah Decimal @db.Decimal(18, 2)
+  projeler        Json? // [{projeId, gun, tutar}] maliyet dağıtımı için
+
+  bordro   Bordro   @relation(fields: [bordroId], references: [id], onDelete: Cascade)
+  personel Personel @relation(fields: [personelId], references: [id])
+
+  @@unique([bordroId, personelId])
+  @@map("bordro_satirlari")
 }

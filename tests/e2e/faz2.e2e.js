@@ -154,6 +154,7 @@ const tl = (s) => Number(s.replace(/[^\d,-]/g, "").replace(",", "."));
   await isaretle(p);
   await p.click("button:has-text('Yükle')");
   ok("2 dosya yüklendi", (await mesaj(p)).includes("2 dosya yüklendi"));
+  await p.waitForTimeout(1000); // ilk yüklemeden sonra form sıfırlanıp kapanabiliyor; durulmasını bekle
   if (!(await p.locator("select[name=klasor]").isVisible())) await p.click("summary:has-text('Dosya yükle')");
   await p.setInputFiles("input[name=dosya]", [dosya("Sozlesme.pdf", "%PDF-1.4 v2 imzali")]);
   await p.selectOption("select[name=klasor]", "Sözleşme");
