@@ -1,0 +1,15 @@
+# Caddy: alan adı için Let's Encrypt sertifikasını kendisi alır ve yeniler.
+{$ALAN_ADI} {
+	encode zstd gzip
+	request_body {
+		max_size 60MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy app:3000
+}

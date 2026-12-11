@@ -1,8 +1,15 @@
 node_modules
 .next
 .env
+.env.*
 keys/lisans_private.pem
 lisanslar
 .git
 depo
 .araclar
+tests
+mac
+windows
+WINDOWS-*
+*.zip
+yedekler

@@ -1,0 +1,73 @@
+# Kalibre sunucu kurulumu: docker compose up -d   (ayrıntı: sunucu/KURULUM.md)
+name: kalibre
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kalibre
+      POSTGRES_DB: kalibre
+      POSTGRES_PASSWORD: ${DB_SIFRE:?.env içinde DB_SIFRE tanımlayın}
+      TZ: Europe/Istanbul
+    volumes:
+      - db-veri:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kalibre -d kalibre"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: kalibre-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kalibre:${DB_SIFRE}@db:5432/kalibre
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      ADMIN_EPOSTA: ${ADMIN_EPOSTA:?.env içinde ADMIN_EPOSTA tanımlayın}
+      ADMIN_SIFRE: ${ADMIN_SIFRE:?.env içinde ADMIN_SIFRE tanımlayın}
+      SIRKET_UNVANI: ${SIRKET_UNVANI:-Firma}
+      EK_IZINLI_ADRESLER: ${ALAN_ADI}
+      TZ: Europe/Istanbul
+    volumes:
+      - dosyalar:/veri
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ALAN_ADI: ${ALAN_ADI:?.env içinde ALAN_ADI tanımlayın}
+    volumes:
+      - ./sunucu/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-veri:/data
+      - caddy-ayar:/config
+
+  yedek:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["sh", "/yedekle.sh"]
+    environment:
+      PGPASSWORD: ${DB_SIFRE}
+      YEDEK_GUN: ${YEDEK_GUN:-14}
+      TZ: Europe/Istanbul
+    volumes:
+      - ./sunucu/yedekle.sh:/yedekle.sh:ro
+      - dosyalar:/veri:ro
+      - ./yedekler:/yedekler
+
+volumes:
+  db-veri:
+  dosyalar:
+  caddy-veri:
+  caddy-ayar:

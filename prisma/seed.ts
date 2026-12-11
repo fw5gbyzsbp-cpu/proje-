@@ -66,7 +66,7 @@ async function main() {
   const varMi = await prisma.user.findUnique({ where: { eposta } });
   if (!varMi) {
     await prisma.user.create({ data: { eposta, adSoyad: "Sistem Yöneticisi", roleId: admin.id, sifreHash: await hash(sifre, { memoryCost: 19456, timeCost: 2, parallelism: 1 }) } });
-    console.log(`✔ Admin oluşturuldu: ${eposta} / ${sifre}  (ilk girişte şifreyi değiştirin)`);
+    console.log(`✔ Admin oluşturuldu: ${eposta}${process.env.NODE_ENV === "production" ? "" : ` / ${sifre}`}  (ilk girişte şifreyi değiştirin)`);
   }
 
   await prisma.sirketAyarlari.upsert({

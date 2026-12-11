@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.*
+!.env.sunucu.ornek
 !.env.example
 .next/
 # Lisans ÖZEL anahtarı asla repoya girmez
@@ -10,3 +11,6 @@ lisanslar/
 depo/
 .araclar/
 TELEFON-ADRESI.txt
+
+# Sunucu yedekleri
+yedekler/
