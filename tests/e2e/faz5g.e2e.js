@@ -130,6 +130,17 @@ const gonder = async (p, d, kisiler, not) => {
   ok("iki alıcıya iki kayıt", sql(`select count(*) from rapor_gonderimleri where baslik='Günlük Faaliyet Raporu'`) === "2");
   await s.screenshot({ path: path.join(SHOTS, "gonder-penceresi.png") });
 
+  console.log("3b) Günlük rapor: kutular ve boş bölümler kaynak sayfaya götürür");
+  await s.goto(B + `/projeler/${proje}/gunluk-rapor?tarih=2026-12-09`);
+  ok("kişi kutusu puantaja gider", (await s.locator("main a:has([data-ozet='Sahadaki toplam kişi'])").getAttribute("href")) === `/projeler/${proje}/puantaj?tarih=2026-12-09`);
+  for (const [yol, ad] of [["puantaj", "Puantaj"], ["ekipman", "Ekipman"], ["beton", "Beton"], ["imalat", "İmalat"]]) {
+    ok(`günlük raporda ${ad} bağlantısı`, (await s.locator(`main a[href='/projeler/${proje}/${yol}?tarih=2026-12-09']`).count()) >= 1);
+  }
+  await s.locator(`main a[href='/projeler/${proje}/imalat?tarih=2026-12-09']`).first().click();
+  await s.waitForURL(/\/imalat\?tarih=2026-12-09/, { timeout: 10000 }).catch(() => {});
+  ok("tıklayınca imalat sayfası aynı günle açılır", s.url().endsWith("/imalat?tarih=2026-12-09"), s.url());
+  await s.screenshot({ path: path.join(SHOTS, "gunluk-rapor.png"), fullPage: true }).catch(() => {});
+
   console.log("4) Yönetici tarafı: rozet, bildirim, okundu");
   const pat = await giris("patron@firma.local");
   const p = pat.p;

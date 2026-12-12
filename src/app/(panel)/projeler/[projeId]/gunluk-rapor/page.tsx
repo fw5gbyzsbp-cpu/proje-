@@ -7,7 +7,7 @@ import { gunlukRapor, toplamKisi } from "@/modules/gunluk/service";
 import { gunlukRaporKaydet, gunlukRaporOnay } from "@/modules/gunluk/actions";
 import { EylemFormu, GonderButonu } from "@/components/form";
 import { TarihGezgini, gecerliTarih } from "@/components/tarih-gezgini";
-import { Alan, BosDurum, Girdi, Istatistik, Kart, MetinAlani, Rozet, SayfaBasligi, SayiGirdi, Secim, Tablo, Uyari, butonSinifi, clsx } from "@/components/ui";
+import { Alan, Girdi, Istatistik, Kart, MetinAlani, Rozet, SayfaBasligi, SayiGirdi, Secim, Tablo, Uyari, butonSinifi, clsx } from "@/components/ui";
 import { BELGE_DURUM, zamanTR } from "@/lib/etiket";
 import { formatMiktar } from "@/lib/para";
 import { BIRIM_ETIKET } from "@/lib/birim";
@@ -27,6 +27,13 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
   const son = await prisma.gunlukRapor.findMany({ where: { projeId, tarih: { gte: new Date(Date.parse(`${tarih}T00:00:00Z`) - 13 * 86_400_000), lte: new Date(`${tarih}T00:00:00Z`) } }, select: { tarih: true, durum: true } });
   const gunler = Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${tarih}T00:00:00Z`) - (13 - i) * 86_400_000).toISOString().slice(0, 10));
   const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+  const giris = projeYetkisiVar(u, projeId, "saha:giris");
+  /** Kaynak sayfa: verinin girildiği ekran, aynı gün açılır */
+  const kaynak = (yol: string) => `/projeler/${projeId}/${yol}?tarih=${tarih}`;
+  const gir = (yol: string, ad: string) => giris ? <Link href={kaynak(yol)} className={butonSinifi("ikincil", true)}>{ad} →</Link> : undefined;
+  const bos = (metin: string, ...linkler: (React.ReactNode | undefined)[]) => (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm text-slate-500"><span>{metin}</span><span className="flex flex-wrap gap-2">{linkler}</span></div>
+  );
 
   return (
     <>
@@ -52,10 +59,10 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
         {rapor?.havaDurumu && <span data-ozet="Hava" data-ozet-hep>{[rapor.havaDurumu, rapor.sicaklikMax != null ? `${rapor.sicaklikMax} °C` : null].filter(Boolean).join(", ")}</span>}
       </div>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Istatistik etiket="Sahadaki toplam kişi" deger={String(toplamKisi(ozet))} alt={`${ozet.kadroluToplam} kadrolu · ${ozet.taseronPersonelToplam + ozet.taseronEkipToplam} taşeron`} />
-        <Istatistik etiket="Çalışan ekipman" deger={String(ozet.ekipman.filter((e) => e.calisma > 0).length)} alt={`${formatMiktar(ozet.ekipman.reduce((t, e) => t + e.calisma, 0))} saat`} />
-        <Istatistik etiket="Dökülen beton" deger={`${formatMiktar(ozet.betonToplam)} m³`} alt={`${ozet.beton.length} mikser`} />
-        <Istatistik etiket="Gelen demir" deger={`${formatMiktar(ozet.demirToplamKg / 1000)} ton`} />
+        <Link href={kaynak("puantaj")} className="rounded-xl hover:ring-2 hover:ring-marka-500"><Istatistik etiket="Sahadaki toplam kişi" deger={String(toplamKisi(ozet))} alt={`${ozet.kadroluToplam} kadrolu · ${ozet.taseronPersonelToplam + ozet.taseronEkipToplam} taşeron`} /></Link>
+        <Link href={kaynak("ekipman")} className="rounded-xl hover:ring-2 hover:ring-marka-500"><Istatistik etiket="Çalışan ekipman" deger={String(ozet.ekipman.filter((e) => e.calisma > 0).length)} alt={`${formatMiktar(ozet.ekipman.reduce((t, e) => t + e.calisma, 0))} saat`} /></Link>
+        <Link href={kaynak("beton")} className="rounded-xl hover:ring-2 hover:ring-marka-500"><Istatistik etiket="Dökülen beton" deger={`${formatMiktar(ozet.betonToplam)} m³`} alt={`${ozet.beton.length} mikser`} /></Link>
+        <Link href={kaynak("demir")} className="rounded-xl hover:ring-2 hover:ring-marka-500"><Istatistik etiket="Gelen demir" deger={`${formatMiktar(ozet.demirToplamKg / 1000)} ton`} /></Link>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
@@ -88,8 +95,8 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
         </Kart>
 
         <div className="space-y-5 lg:col-span-3">
-          <Kart baslik="Personel" govdeSinifi="p-0 sm:p-0">
-            {ozet.personel.length + ozet.taseronEkip.length === 0 ? <div className="p-4"><BosDurum baslik="Bu gün puantaj girilmemiş" aciklama="Günlük Puantaj sayfasından girilen kişiler burada görünür." /></div> : (
+          <Kart baslik="Personel" eylem={ozet.personel.length + ozet.taseronEkip.length ? gir("puantaj", "Puantaj") : undefined} govdeSinifi="p-0 sm:p-0">
+            {ozet.personel.length + ozet.taseronEkip.length === 0 ? bos("Bu gün puantaj girilmemiş.", gir("puantaj", "Puantaj gir"), gir("taseron", "Taşeron ekibi gir")) : (
               <Tablo>
                 <thead><tr><th>Meslek / ekip</th><th className="text-right">Kadrolu</th><th className="text-right">Taşeron</th></tr></thead>
                 <tbody>
@@ -100,15 +107,15 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
               </Tablo>
             )}
           </Kart>
-          {ozet.ekipman.length > 0 && (
-            <Kart baslik="Ekipman" govdeSinifi="p-0 sm:p-0">
+          <Kart baslik="Ekipman" eylem={ozet.ekipman.length ? gir("ekipman", "Ekipman puantajı") : undefined} govdeSinifi="p-0 sm:p-0">
+            {ozet.ekipman.length === 0 ? bos("Bu gün ekipman çalışması girilmemiş.", gir("ekipman", "Ekipman gir")) : (
               <Tablo><thead><tr><th>Ekipman</th><th className="text-right">Çalışma sa</th><th className="text-right">Bekleme</th><th className="text-right">Arıza</th><th className="text-right">Sefer</th></tr></thead>
                 <tbody>{ozet.ekipman.map((e, i) => <tr key={i}><td>{e.ad}</td><td className="rakam text-right">{formatMiktar(e.calisma)}</td><td className="rakam text-right">{e.bekleme ? formatMiktar(e.bekleme) : ""}</td><td className="rakam text-right">{e.ariza ? formatMiktar(e.ariza) : ""}</td><td className="rakam text-right">{e.sefer ?? ""}</td></tr>)}</tbody>
               </Tablo>
-            </Kart>
-          )}
-          {(ozet.beton.length > 0 || ozet.demir.length > 0 || ozet.duvar.length > 0 || ozet.teslimat.length > 0) && (
-            <Kart baslik="Gelen malzeme" govdeSinifi="p-0 sm:p-0">
+            )}
+          </Kart>
+          <Kart baslik="Gelen malzeme" govdeSinifi="p-0 sm:p-0">
+            {ozet.beton.length + ozet.demir.length + ozet.duvar.length + ozet.teslimat.length === 0 ? bos("Bu gün malzeme girişi yok.", gir("beton", "Beton"), gir("demir", "Demir"), gir("duvar", "Bims / tuğla")) : (
               <Tablo><thead><tr><th>Malzeme</th><th>Detay</th><th className="text-right">Miktar</th></tr></thead>
                 <tbody>
                   {ozet.beton.map((b, i) => <tr key={`b${i}`}><td>Beton {b.sinif}</td><td className="text-xs">{b.mahal} · {b.tedarikci ?? ""} · irs. {b.irsaliye}</td><td className="rakam text-right">{formatMiktar(b.m3)} m³</td></tr>)}
@@ -117,16 +124,16 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
                   {ozet.teslimat.map((d, i) => <tr key={`s${i}`}><td>{d.tedarikci}</td><td className="text-xs">{d.kalemler}</td><td className="text-right text-xs">irs. {d.irsaliye}</td></tr>)}
                 </tbody>
               </Tablo>
-            </Kart>
-          )}
+            )}
+          </Kart>
           {rapor?.yapilanIsler && <div hidden><span data-ozet="Yapılan işler" data-ozet-hep>{rapor.yapilanIsler.replace(/\s*\n\s*/g, " ").slice(0, 190)}</span></div>}
-          {ozet.imalat.length > 0 && (
-            <Kart baslik="İmalat / ilerleme" govdeSinifi="p-0 sm:p-0">
+          <Kart baslik="İmalat / ilerleme" eylem={ozet.imalat.length ? gir("imalat", "İmalat") : undefined} govdeSinifi="p-0 sm:p-0">
+            {ozet.imalat.length === 0 ? bos("Bu gün imalat girilmemiş.", gir("imalat", "İmalat gir")) : (
               <Tablo><thead><tr><th>İmalat</th><th>Mahal</th><th className="text-right">Miktar</th></tr></thead>
                 <tbody>{ozet.imalat.map((m, i) => <tr key={i}><td>{m.tanim}{m.taseron && <div className="text-xs text-slate-500">{m.taseron}</div>}</td><td className="text-xs">{m.mahal ?? ""}</td><td className="rakam text-right">{formatMiktar(m.miktar)} {BIRIM_ETIKET[m.birim as keyof typeof BIRIM_ETIKET] ?? m.birim}</td></tr>)}</tbody>
               </Tablo>
-            </Kart>
-          )}
+            )}
+          </Kart>
         </div>
       </div>
     </>
