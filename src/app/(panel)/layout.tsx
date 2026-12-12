@@ -58,6 +58,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("lisans:yonet"), { href: "/yonetim/lisans", etiket: "Lisans", ikon: "lisans" }),
         ...oge(y("ayar:yonet"), { href: "/yonetim/ayarlar", etiket: "Şirket Ayarları", ikon: "ayar" }),
         ...oge(y("ayar:yonet"), { href: "/yonetim/api", etiket: "API Anahtarları", ikon: "lisans" }),
+        ...oge(y("ayar:yonet"), { href: "/yonetim/guncelleme", etiket: "Güncelleme", ikon: "guncelleme" }),
         ...oge(y("audit:goruntule"), { href: "/yonetim/denetim", etiket: "Değişiklik Geçmişi", ikon: "denetim" }),
       ],
     },

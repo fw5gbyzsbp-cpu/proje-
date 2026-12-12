@@ -6,6 +6,8 @@ HEDEF="$HOME/Library/Application Support/Kalibre"
 mkdir -p "$HOME/InsaatERP"
 KAYIT="$HOME/InsaatERP/uygulama.log"
 export KALIBRE_UYGULAMA=1
+# Kendi kendini güncelleme (mac/guncelle.sh) uygulamanın yerini buradan bilir
+export KALIBRE_APP_YOLU="$(cd "$(dirname "$0")/../.." && pwd)"
 
 pencere() {  # $1 mesaj, $2 simge (note|caution|stop)
   /usr/bin/osascript - "$1" "${2:-note}" >/dev/null 2>&1 <<'APPLESCRIPT'

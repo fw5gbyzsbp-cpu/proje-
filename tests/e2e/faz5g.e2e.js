@@ -176,6 +176,14 @@ const gonder = async (p, d, kisiler, not) => {
   ok("finans özeti istatistiklerden gelir", (await d.locator("ul").count()) === 1 && (await d.locator("ul li").count()) >= 2);
   await d.locator("button[aria-label=Kapat]").click();
 
+  console.log("5b) Güncelleme sayfası");
+  await a.p.goto(B + "/yonetim/guncelleme");
+  ok("menüde Güncelleme", (await a.p.locator("nav a[href='/yonetim/guncelleme']").count()) === 1);
+  ok("sürüm kutusu", (await a.p.locator("[data-yuklu-surum]").count()) === 1 && (await a.p.locator("[data-son-surum]").count()) === 1);
+  ok("Mac dışında otomatik güncelleme düğmesi yok, adımlar var", (await a.p.locator("button:has-text('Şimdi güncelle')").count()) === 0 && (await a.p.textContent("main")).includes("WINDOWS-KURULUM.bat"));
+  await s.goto(B + "/yonetim/guncelleme");
+  ok("şantiye şefi güncelleme sayfasına giremez", s.url().includes("/yetkisiz"), s.url());
+
   console.log("6) Mobil");
   const mob = await giris("sef@firma.local", "Sifre12345", { width: 390, height: 844 });
   for (const u of [`/projeler/${proje}/imalat`, `/raporlar`, `/projeler/${proje}/raporlar`, `/projeler/${proje}/gunluk-rapor`]) {
