@@ -1,6 +1,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
+import { RaporGonder } from "./rapor-gonder";
 
 export { clsx };
 
@@ -87,7 +88,8 @@ export function Kart({ baslik, aciklama, eylem, children, className, govdeSinifi
   );
 }
 
-export function SayfaBasligi({ baslik, ust, aciklama, eylem }: { baslik: ReactNode; ust?: ReactNode; aciklama?: ReactNode; eylem?: ReactNode }) {
+/** gonder: sayfayı yöneticiye / WhatsApp'a gönderme düğmesi (varsayılan açık) */
+export function SayfaBasligi({ baslik, ust, aciklama, eylem, gonder = true }: { baslik: ReactNode; ust?: ReactNode; aciklama?: ReactNode; eylem?: ReactNode; gonder?: boolean }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
@@ -95,7 +97,7 @@ export function SayfaBasligi({ baslik, ust, aciklama, eylem }: { baslik: ReactNo
         <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{baslik}</h1>
         {aciklama && <p className="mt-1 text-sm text-slate-600">{aciklama}</p>}
       </div>
-      {eylem && <div className="flex flex-wrap gap-2">{eylem}</div>}
+      {(eylem || gonder) && <div className="flex flex-wrap gap-2">{eylem}{gonder && <RaporGonder />}</div>}
     </div>
   );
 }
@@ -150,10 +152,10 @@ export function Acilir({ ozet, children, acik, className }: { ozet: ReactNode; c
 
 export function Istatistik({ etiket, deger, alt, renk }: { etiket: string; deger: ReactNode; alt?: ReactNode; renk?: "kirmizi" | "yesil" }) {
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <div data-ozet={etiket} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
       <div className="text-xs font-medium text-slate-500">{etiket}</div>
-      <div className={clsx("rakam mt-1 text-lg font-semibold sm:text-xl", renk === "kirmizi" && "text-red-600", renk === "yesil" && "text-emerald-600")}>{deger}</div>
-      {alt && <div className="mt-0.5 text-xs text-slate-500">{alt}</div>}
+      <div data-ozet-deger className={clsx("rakam mt-1 text-lg font-semibold sm:text-xl", renk === "kirmizi" && "text-red-600", renk === "yesil" && "text-emerald-600")}>{deger}</div>
+      {alt && <div data-ozet-alt className="mt-0.5 text-xs text-slate-500">{alt}</div>}
     </div>
   );
 }

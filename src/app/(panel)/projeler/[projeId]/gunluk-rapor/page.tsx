@@ -47,6 +47,10 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
         ); })}
       </div>
 
+      <div hidden>
+        <span data-ozet="Tarih" data-ozet-hep>{new Date(`${tarih}T00:00:00Z`).toLocaleDateString("tr-TR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}</span>
+        {rapor?.havaDurumu && <span data-ozet="Hava" data-ozet-hep>{[rapor.havaDurumu, rapor.sicaklikMax != null ? `${rapor.sicaklikMax} °C` : null].filter(Boolean).join(", ")}</span>}
+      </div>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Istatistik etiket="Sahadaki toplam kişi" deger={String(toplamKisi(ozet))} alt={`${ozet.kadroluToplam} kadrolu · ${ozet.taseronPersonelToplam + ozet.taseronEkipToplam} taşeron`} />
         <Istatistik etiket="Çalışan ekipman" deger={String(ozet.ekipman.filter((e) => e.calisma > 0).length)} alt={`${formatMiktar(ozet.ekipman.reduce((t, e) => t + e.calisma, 0))} saat`} />
@@ -115,6 +119,7 @@ export default async function GunlukRaporSayfasi({ params, searchParams }: { par
               </Tablo>
             </Kart>
           )}
+          {rapor?.yapilanIsler && <div hidden><span data-ozet="Yapılan işler" data-ozet-hep>{rapor.yapilanIsler.replace(/\s*\n\s*/g, " ").slice(0, 190)}</span></div>}
           {ozet.imalat.length > 0 && (
             <Kart baslik="İmalat / ilerleme" govdeSinifi="p-0 sm:p-0">
               <Tablo><thead><tr><th>İmalat</th><th>Mahal</th><th className="text-right">Miktar</th></tr></thead>

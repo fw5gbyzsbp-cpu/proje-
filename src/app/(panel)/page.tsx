@@ -132,7 +132,7 @@ function YoneticiOzeti({ panel, fiyat, uyarilar }: { panel: Panel; fiyat: boolea
             {uyarilar.length === 0 ? <div className="p-4 text-sm text-slate-500">Her şey yolunda.</div> : (
               <ul className="divide-y divide-slate-100">
                 {uyarilar.slice(0, 6).map((b) => (
-                  <li key={b.anahtar}><Link href={b.href} className="block px-4 py-2.5 text-sm hover:bg-slate-50"><span className={clsx("mr-2 inline-block size-2 rounded-full", b.seviye === "kritik" ? "bg-red-500" : "bg-amber-500")} />{b.baslik}{b.detay && <div className="pl-4 text-xs text-slate-500">{b.detay}</div>}</Link></li>
+                  <li key={b.anahtar}><Link href={b.href} prefetch={b.href.startsWith("/raporlar/ac/") ? false : undefined} className="block px-4 py-2.5 text-sm hover:bg-slate-50"><span className={clsx("mr-2 inline-block size-2 rounded-full", b.seviye === "kritik" ? "bg-red-500" : "bg-amber-500")} />{b.baslik}{b.detay && <div className="pl-4 text-xs text-slate-500">{b.detay}</div>}</Link></li>
                 ))}
               </ul>
             )}

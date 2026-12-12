@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const u = await oturumGerekli();
   const [lisans, ayar, bildirimListesi] = await Promise.all([lisansDurumu(), prisma.sirketAyarlari.findUnique({ where: { id: 1 } }), bildirimler(u)]);
+  const yeniRapor = bildirimListesi.filter((b) => b.kategori === "Rapor").length;
   const onaylar = bildirimListesi.filter((b) => b.kategori === "Onay");
   const onemli = bildirimListesi.filter((b) => b.seviye !== "bilgi").length;
   const y = (yetki: Yetki) => yetkiVar(u, yetki);
@@ -28,6 +29,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...oge(y("proje:goruntule"), { href: "/projeler", etiket: "Projeler", ikon: "proje" }),
         ...oge(true, { href: "/onaylarim", etiket: "Onay Bekleyenler", ikon: "onay", rozet: onaylar.length || undefined }),
         ...oge(true, { href: "/bildirimler", etiket: "Bildirimler", ikon: "bildirim", rozet: onemli || undefined }),
+        ...oge(true, { href: "/raporlar", etiket: "Raporlar", ikon: "rapor", rozet: yeniRapor || undefined }),
         ...oge(y("satinalma:talep") || y("satinalma:yonet"), { href: "/satinalma", etiket: "Satın Alma", ikon: "satinalma" }),
         ...oge(y("sozlesme:goruntule"), { href: "/sozlesmeler", etiket: "Sözleşme & Hakediş", ikon: "sozlesme" }),
         ...oge(y("finans:goruntule"), { href: "/finans", etiket: "Finans", ikon: "finans" }),

@@ -9,7 +9,7 @@ import { alacaklar } from "@/modules/satis/service";
 import { d, formatPara } from "@/lib/para";
 
 export type BildirimSeviye = "kritik" | "uyari" | "bilgi";
-export type BildirimKategori = "Onay" | "Finans" | "İK" | "Saha" | "Depo" | "Satış" | "Lisans";
+export type BildirimKategori = "Onay" | "Finans" | "İK" | "Saha" | "Depo" | "Satış" | "Rapor" | "Lisans";
 export interface Bildirim { anahtar: string; seviye: BildirimSeviye; kategori: BildirimKategori; baslik: string; detay?: string; href: string; tarih?: Date }
 
 const GUN = 86_400_000;
@@ -31,7 +31,7 @@ export async function bildirimler(u: OturumKullanicisi): Promise<Bildirim[]> {
   const finans = yetkiVar(u, "finans:goruntule");
   const ik = yetkiVar(u, "ik:yonet");
 
-  const [onaylar, cekler, faturalar, teminatlar, belgeler, izinler, projeler] = await Promise.all([
+  const [onaylar, cekler, faturalar, teminatlar, belgeler, izinler, projeler, gelenRaporlar] = await Promise.all([
     bekleyenOnaylar(u),
     finans ? prisma.cekSenet.findMany({ where: { durum: { in: ["PORTFOYDE", "TAHSILE_VERILDI"] }, vade: { lte: new Date(b.getTime() + 7 * GUN) } }, include: { cari: { select: { unvan: true } } }, orderBy: { vade: "asc" } }) : [],
     finans ? prisma.fatura.findMany({ where: { vadeTarihi: { lte: new Date(b.getTime() + 7 * GUN) } }, include: { cari: { select: { unvan: true } } }, orderBy: { vadeTarihi: "asc" } }) : [],
@@ -39,8 +39,10 @@ export async function bildirimler(u: OturumKullanicisi): Promise<Bildirim[]> {
     ik ? prisma.personelBelgesi.findMany({ where: { gecerlilikBitis: { lte: new Date(b.getTime() + 30 * GUN) }, personel: { deletedAt: null, aktif: true } }, include: { personel: { select: { id: true, adSoyad: true } } }, orderBy: { gecerlilikBitis: "asc" } }) : [],
     ik ? prisma.izinKaydi.count({ where: { durum: { in: ["TASLAK", "ONAYDA"] }, personel: { deletedAt: null } } }) : 0,
     prisma.proje.findMany({ where: { deletedAt: null, durum: "DEVAM_EDIYOR", ...projeKosulu }, select: { id: true, kod: true, ad: true } }),
+    prisma.raporGonderimi.findMany({ where: { aliciId: u.id, okunduAt: null }, include: { gonderen: { select: { adSoyad: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
 
+  for (const r of gelenRaporlar) liste.push({ anahtar: `rapor-${r.id}`, seviye: "uyari", kategori: "Rapor", baslik: `${r.gonderen.adSoyad} size gönderdi: ${r.baslik}`, detay: [r.altBaslik, r.not].filter(Boolean).join(" · ") || undefined, href: `/raporlar/ac/${r.id}`, tarih: r.createdAt });
   for (const o of onaylar) liste.push({ anahtar: `onay-${o.id}`, seviye: "uyari", kategori: "Onay", baslik: `Onayınızı bekliyor: ${o.ozet}`, href: "/onaylarim", tarih: o.createdAt });
 
   for (const c of cekler) {

@@ -5,6 +5,7 @@ import { oturumGerekli, projeYetkisiVar } from "@/modules/yetki/guard";
 import { projeVeSirket, raporYetkisi } from "@/modules/rapor/erisim";
 import { grupla, RAPORLAR, raporAraligi, type Satir, type Sutun } from "@/modules/rapor/tanimlar";
 import { YazdirButonu } from "@/components/yazdir-butonu";
+import { RaporGonder } from "@/components/rapor-gonder";
 import { BosDurum, Girdi, Kart, Onay, butonSinifi, clsx } from "@/components/ui";
 import { tarihTR, zamanTR } from "@/lib/etiket";
 import { formatMiktar, formatPara } from "@/lib/para";
@@ -44,6 +45,7 @@ export default async function Rapor({ params, searchParams }: { params: Promise<
       <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         <a href={excel} className={butonSinifi("ikincil")}><FileSpreadsheet className="size-4" /> Excel indir</a>
         <YazdirButonu />
+        <RaporGonder />
       </div>
 
       <Kart govdeSinifi="p-0 sm:p-0 print:p-0" className="print:shadow-none print:ring-0">
@@ -56,9 +58,9 @@ export default async function Rapor({ params, searchParams }: { params: Promise<
             <div className="text-right text-xs text-slate-500">Düzenleme: {zamanTR(new Date())}<br />Hazırlayan: {u.adSoyad}</div>
           </div>
           <h2 className="mt-3 text-lg font-semibold">{tanim.baslik}</h2>
-          <div className="text-sm text-slate-600">{proje.ad} ({proje.kod}){proje.isveren && ` · İşveren: ${proje.isveren.unvan}`} · {tarihTR(bas)} – {tarihTR(bit)}</div>
+          <div data-ozet="Dönem" className="text-sm text-slate-600">{proje.ad} ({proje.kod}){proje.isveren && ` · İşveren: ${proje.isveren.unvan}`} · <span data-ozet-deger>{tarihTR(bas)} – {tarihTR(bit)}</span></div>
           <div className="mt-3 flex flex-wrap gap-2">
-            {veri.ozet.filter((o) => fiyatGoster || !o.fiyat).map((o) => <div key={o.etiket} data-ozet={o.etiket} className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-200"><span className="text-slate-500">{o.etiket}: </span><b className="rakam">{o.deger}</b></div>)}
+            {veri.ozet.filter((o) => fiyatGoster || !o.fiyat).map((o) => <div key={o.etiket} data-ozet={o.etiket} className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs ring-1 ring-slate-200"><span className="text-slate-500">{o.etiket}: </span><b data-ozet-deger className="rakam">{o.deger}</b></div>)}
           </div>
         </div>
         {veri.satirlar.length === 0 ? <div className="p-5"><BosDurum baslik="Bu tarih aralığında kayıt yok" /></div> : (

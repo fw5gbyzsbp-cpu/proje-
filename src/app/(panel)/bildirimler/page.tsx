@@ -5,7 +5,7 @@ import { bildirimler, type BildirimKategori } from "@/modules/bildirim/service";
 import { BosDurum, Kart, Rozet, SayfaBasligi, clsx } from "@/components/ui";
 
 export const metadata = { title: "Bildirimler" };
-const KATEGORILER: BildirimKategori[] = ["Onay", "Finans", "İK", "Saha", "Depo"];
+const KATEGORILER: BildirimKategori[] = ["Onay", "Rapor", "Finans", "İK", "Saha", "Depo", "Satış", "Lisans"];
 
 export default async function Bildirimler({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
   const u = await oturumGerekli();
@@ -26,7 +26,7 @@ export default async function Bildirimler({ searchParams }: { searchParams: Prom
           <ul className="divide-y divide-slate-100">
             {liste.map((b) => (
               <li key={b.anahtar} data-bildirim={b.kategori}>
-                <Link href={b.href} className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
+                <Link href={b.href} prefetch={b.href.startsWith("/raporlar/ac/") ? false : undefined} className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
                   {b.seviye === "kritik" ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-600" /> : b.seviye === "uyari" ? <BellRing className="mt-0.5 size-5 shrink-0 text-amber-600" /> : <Info className="mt-0.5 size-5 shrink-0 text-slate-400" />}
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium">{b.baslik}</div>

@@ -340,7 +340,9 @@ model User {
   cihazlar         Cihaz[]
   sorumluAsamalar  ProjeAsamasi[]
 
-  orgYoneticilikleri OrgBirimi[] @relation("OrgYonetici")
+  orgYoneticilikleri OrgBirimi[]      @relation("OrgYonetici")
+  gonderilenRaporlar RaporGonderimi[] @relation("RaporGonderen")
+  gelenRaporlar      RaporGonderimi[] @relation("RaporAlici")
 
   @@map("users")
 }
@@ -2772,4 +2774,27 @@ model BordroSatiri {
 
   @@unique([bordroId, personelId])
   @@map("bordro_satirlari")
+}
+
+/// Bir sayfanın / raporun yöneticiye gönderilmesi (uygulama içi "gelen raporlar")
+model RaporGonderimi {
+  id         String    @id @default(uuid()) @db.Uuid
+  gonderenId String    @db.Uuid
+  aliciId    String    @db.Uuid
+  baslik     String
+  altBaslik  String?
+  /// Uygulama içi adres (/ ile başlar)
+  href       String
+  /// Gönderim anındaki özet satırları ("Etiket: değer")
+  ozet       String[]
+  not        String?
+  okunduAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  gonderen User @relation("RaporGonderen", fields: [gonderenId], references: [id])
+  alici    User @relation("RaporAlici", fields: [aliciId], references: [id])
+
+  @@index([aliciId, okunduAt])
+  @@index([gonderenId, createdAt])
+  @@map("rapor_gonderimleri")
 }
