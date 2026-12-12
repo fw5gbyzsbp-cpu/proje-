@@ -2,7 +2,9 @@
 # Kalibre'yi GitHub'daki son sürüme günceller (Mac). Yeni zip indirmeye ve Apple uyarısına gerek kalmaz:
 # curl ile inen dosyalara macOS "internetten indirildi" işareti koymaz.
 #   Kalibre içinden: Yönetim → Güncelleme → Şimdi güncelle
-#   Terminal'den:    curl -fsSL https://raw.githubusercontent.com/fw5gbyzsbp-cpu/proje-/main/mac/guncelle.sh | bash
+#   Terminal'den:    bash "$HOME/Library/Application Support/Kalibre/mac/guncelle.sh"
+# Depo gizli: GitHub'da oluşturulan salt okunur anahtar ~/InsaatERP/guncelleme-anahtari dosyasında durur
+# (Kalibre → Yönetim → Güncelleme sayfasından kaydedilir) ya da KALIBRE_GITHUB_ANAHTARI ile verilir.
 # Verilere dokunmaz (~/InsaatERP). Program dosyaları Kalibre.app'in içine yazılır, sonra Kalibre açılıp
 # normal güncelleme adımlarını (paketler, veritabanı, derleme) kendisi yapar.
 set -euo pipefail
@@ -28,9 +30,19 @@ fi
 [ -w "$APP/Contents/Resources/kalibre" ] || hata "Kalibre uygulamasına yazılamıyor: $APP"
 echo "Uygulama: $APP"
 
+ANAHTAR="${KALIBRE_GITHUB_ANAHTARI:-$(cat "$HOME/InsaatERP/guncelleme-anahtari" 2>/dev/null || true)}"
+ANAHTAR="$(printf '%s' "$ANAHTAR" | tr -d '[:space:]')"
+YETKI=(); [ -n "$ANAHTAR" ] && YETKI=(-H "Authorization: Bearer $ANAHTAR")
+
 bildir "Yeni sürüm denetleniyor…"
-SHA="$(curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$DEPO/commits/$DAL" || true)"
-[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || hata "Güncelleme sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edin."
+KOD="$(curl -sS --max-time 20 -o "$HOME/InsaatERP/.guncelleme-yanit" -w '%{http_code}' ${YETKI[@]+"${YETKI[@]}"} -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$DEPO/commits/$DAL" || echo 000)"
+SHA="$(cat "$HOME/InsaatERP/.guncelleme-yanit" 2>/dev/null || true)"; rm -f "$HOME/InsaatERP/.guncelleme-yanit"
+case "$KOD" in
+  200) ;;
+  401|403|404) hata "Güncelleme anahtarı eksik ya da geçersiz. Kalibre'de Yönetim → Güncelleme sayfasından GitHub anahtarını kaydedin." ;;
+  *) hata "Güncelleme sunucusuna ulaşılamadı (kod $KOD). İnternet bağlantınızı kontrol edin." ;;
+esac
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || hata "Güncelleme sunucusundan beklenmeyen yanıt geldi."
 KISA="${SHA:0:7}"
 MEVCUT="$(cat "$APP/Contents/Resources/kalibre/SURUM" 2>/dev/null || echo yok)"
 if [ "${MEVCUT%%-*}" = "$KISA" ] && [ "${1:-}" != "--zorla" ]; then
@@ -41,7 +53,7 @@ fi
 GECICI="$(mktemp -d)"
 trap 'rm -rf "$GECICI"' EXIT
 bildir "Yeni sürüm indiriliyor ($KISA)…"
-curl -fsSL --max-time 300 "https://codeload.github.com/$DEPO/tar.gz/$SHA" -o "$GECICI/k.tgz" || hata "Yeni sürüm indirilemedi. İnternet bağlantınızı kontrol edin."
+curl -fsSL --max-time 300 -L ${YETKI[@]+"${YETKI[@]}"} "https://api.github.com/repos/$DEPO/tarball/$SHA" -o "$GECICI/k.tgz" || hata "Yeni sürüm indirilemedi. İnternet bağlantınızı kontrol edin."
 mkdir -p "$GECICI/kaynak"
 tar -xzf "$GECICI/k.tgz" -C "$GECICI/kaynak" --strip-components=1 || hata "İndirilen dosya açılamadı."
 [ -f "$GECICI/kaynak/package.json" ] && [ -f "$GECICI/kaynak/mac/paket/Kalibre" ] || hata "İndirilen sürüm eksik görünüyor."

@@ -50,6 +50,9 @@ ufw allow 22 && ufw allow 80 && ufw allow 443 && ufw --force enable
 
 ```bash
 git clone https://github.com/<hesap>/<depo>.git /opt/kalibre && cd /opt/kalibre
+# Depo gizliyse kullanıcı adı yerine GitHub kullanıcı adınızı, şifre yerine salt okunur
+# anahtarı (github_pat_…, Contents: Read-only) girin. Güncellemelerde tekrar sormasın diye:
+#   git config credential.helper store
 ```
 
 Depo gizli (private) ise GitHub şifre yerine bir **erişim anahtarı** (Personal Access Token) ister. Alternatif olarak zip'i bilgisayarınızdan sunucuya kopyalayabilirsiniz:
