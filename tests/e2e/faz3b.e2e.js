@@ -102,6 +102,9 @@ const bugun = new Date().toISOString().slice(0, 10);
   await isaretle(p);
   await p.click("form:has(input[name=olcuEn]) button:has-text('Kaydet')");
   ok("ölçüden miktar: 2 × 4,5 × 2,8 = 25,2", (await mesaj(p)).includes("25,2"));
+  // Kayıttan sonra form temizlenir; ikinci kaydı temizlik bittikten sonra yaz
+  await p.waitForFunction(() => document.querySelector("input[name=olcuEn]")?.value === "");
+  await p.waitForTimeout(500);
   await kalemSec();
   await p.fill("input[name=miktar]", "150");
   await p.click("form:has(input[name=olcuEn]) button:has-text('Kaydet')");
